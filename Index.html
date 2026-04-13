@@ -1,0 +1,1613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Policy Comparator v3 — Sky Source</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#09111a;--surface:#0e1c2a;--surface2:#132333;--border:#1a3045;--border2:#224060;
+  --amber:#f59e0b;--amber-soft:rgba(245,158,11,0.12);--amber-glow:rgba(245,158,11,0.05);
+  --green:#34d399;--green-bg:rgba(52,211,153,0.08);
+  --red:#f87171;--red-bg:rgba(248,113,113,0.08);
+  --yellow:#fbbf24;--yellow-bg:rgba(251,191,36,0.08);
+  --blue:#60a5fa;--blue-bg:rgba(96,165,250,0.08);
+  --teal:#2dd4bf;--purple:#a78bfa;--purple-bg:rgba(167,139,250,0.08);
+  --text:#dde8f0;--text-dim:#6a8fa8;--text-faint:#3a5570;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");pointer-events:none;z-index:0;opacity:0.5;}
+
+/* HEADER */
+header{position:sticky;top:0;z-index:100;background:rgba(9,17,26,0.95);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:0 28px;display:flex;align-items:center;justify-content:space-between;height:54px;}
+.logo{display:flex;align-items:center;gap:10px;}
+.logo-sq{width:28px;height:28px;background:var(--amber);border-radius:5px;display:flex;align-items:center;justify-content:center;font-family:'DM Mono',monospace;font-weight:500;font-size:11px;color:#09111a;}
+.logo-label{font-family:'Syne',sans-serif;font-weight:700;font-size:14px;letter-spacing:0.04em;}
+.logo-ver{font-family:'DM Mono',monospace;font-size:9px;color:var(--text-faint);letter-spacing:0.08em;text-transform:uppercase;margin-top:1px;}
+.header-right{display:flex;align-items:center;gap:10px;}
+.tag{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.06em;padding:3px 9px;border-radius:3px;border:1px solid var(--border2);color:var(--text-dim);}
+.tag-mem{border-color:rgba(245,158,11,0.3);color:var(--amber);display:none;}
+.btn-hdr{background:none;border:1px solid var(--border2);color:var(--text-dim);padding:4px 11px;border-radius:4px;font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.06em;cursor:pointer;transition:all 0.15s;display:flex;align-items:center;gap:5px;}
+.btn-hdr:hover{border-color:var(--teal);color:var(--teal);}
+.cf-badge{font-size:8px;background:var(--blue-bg);color:var(--blue);border:1px solid rgba(96,165,250,0.2);padding:1px 5px;border-radius:2px;font-family:'DM Mono',monospace;}
+
+/* MAIN */
+main{max-width:1300px;margin:0 auto;padding:28px 20px;position:relative;z-index:1;}
+h1{font-family:'Syne',sans-serif;font-size:26px;font-weight:800;letter-spacing:-0.03em;margin-bottom:3px;}
+.subtitle{font-size:12px;color:var(--text-dim);margin-bottom:24px;}
+
+/* STEP PANELS */
+.step-grid{display:flex;flex-direction:column;gap:14px;margin-bottom:20px;}
+.step-panel{background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden;}
+.step-head{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--border);background:rgba(255,255,255,0.015);}
+.step-num{width:22px;height:22px;border-radius:50%;background:var(--amber);color:#09111a;font-family:'DM Mono',monospace;font-weight:500;font-size:11px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.step-title{font-family:'Syne',sans-serif;font-weight:700;font-size:13px;}
+.step-desc{font-size:11px;color:var(--text-dim);margin-left:auto;}
+.step-body{padding:16px 18px;}
+
+/* MODE SELECTOR */
+.mode-grid{display:flex;gap:10px;flex-wrap:wrap;}
+.mode-card{cursor:pointer;position:relative;}
+.mode-card input{position:absolute;opacity:0;width:0;height:0;}
+.mode-label{display:flex;align-items:center;gap:10px;padding:11px 16px;border:1.5px solid var(--border2);border-radius:8px;cursor:pointer;transition:all 0.2s;}
+.mode-label:hover{border-color:var(--text-dim);}
+.mode-card input:checked + .mode-label{border-color:var(--teal);background:rgba(45,212,191,0.06);}
+.mode-icon{font-size:18px;}
+.mode-name{font-family:'Syne',sans-serif;font-weight:700;font-size:13px;}
+.mode-sub{font-size:11px;color:var(--text-dim);}
+
+/* COVERAGE SELECTOR */
+.cov-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-bottom:12px;}
+.cov-card{cursor:pointer;border:1.5px solid var(--border2);border-radius:9px;padding:13px 14px;display:flex;align-items:center;gap:11px;transition:all 0.18s;position:relative;background:var(--surface2);user-select:none;}
+.cov-card:hover{border-color:var(--text-dim);background:rgba(255,255,255,0.03);}
+.cov-card.selected{border-color:var(--teal);background:rgba(45,212,191,0.07);}
+.cov-card.always-on{border-color:rgba(245,158,11,0.35);background:rgba(245,158,11,0.04);cursor:default;opacity:0.75;}
+.cov-card-icon{width:36px;height:36px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;}
+.cov-icon-orange{background:rgba(251,146,60,0.15);}
+.cov-icon-blue{background:rgba(96,165,250,0.13);}
+.cov-icon-teal{background:rgba(45,212,191,0.12);}
+.cov-icon-amber{background:rgba(245,158,11,0.12);}
+.cov-icon-purple{background:rgba(167,139,250,0.12);}
+.cov-icon-red{background:rgba(248,113,113,0.12);}
+.cov-icon-yellow{background:rgba(251,191,36,0.12);}
+.cov-icon-gray{background:rgba(100,140,170,0.12);}
+.cov-card-text{flex:1;min-width:0;}
+.cov-card-name{font-family:'Syne',sans-serif;font-weight:700;font-size:12px;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.cov-card-sub{font-size:10px;color:var(--text-dim);line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.cov-check{width:16px;height:16px;border-radius:4px;border:1.5px solid var(--border2);flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all 0.15s;font-size:10px;}
+.cov-card.selected .cov-check{background:var(--teal);border-color:var(--teal);color:#09111a;}
+.cov-card.always-on .cov-check{background:var(--amber);border-color:var(--amber);color:#09111a;}
+.cov-note{font-size:10px;color:var(--text-faint);display:flex;align-items:center;gap:4px;margin-top:2px;}
+.cov-sel-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.cov-sel-count{font-family:'DM Mono',monospace;font-size:10px;color:var(--text-dim);}
+.cov-sel-count span{color:var(--teal);}
+.cov-sel-actions{display:flex;gap:6px;}
+.btn-cov-all,.btn-cov-none{background:none;border:1px solid var(--border2);color:var(--text-dim);padding:3px 9px;border-radius:4px;font-size:9px;font-family:'DM Mono',monospace;letter-spacing:0.05em;cursor:pointer;transition:all 0.15s;}
+.btn-cov-all:hover{border-color:var(--teal);color:var(--teal);}
+.btn-cov-none:hover{border-color:var(--red);color:var(--red);}
+
+/* UPLOAD GRID */
+.upload-flex{display:flex;gap:12px;flex-wrap:wrap;}
+.upload-col{flex:1;min-width:200px;}
+.upload-col-label{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.1em;text-transform:uppercase;color:var(--amber);margin-bottom:5px;}
+.upload-col-title{font-family:'Syne',sans-serif;font-weight:700;font-size:13px;margin-bottom:10px;}
+.drop-zone{border:1.5px dashed var(--border2);border-radius:7px;padding:18px 14px;text-align:center;cursor:pointer;position:relative;transition:all 0.2s;}
+.drop-zone:hover,.drop-zone.has-file{border-color:var(--amber);background:var(--amber-glow);}
+.drop-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+.drop-icon{font-size:20px;margin-bottom:4px;}
+.drop-hint{font-size:11px;color:var(--text-dim);}
+.drop-hint strong{color:var(--text);}
+.file-pill{margin-top:8px;background:var(--amber-soft);border:1px solid rgba(245,158,11,0.25);border-radius:4px;padding:5px 9px;font-family:'DM Mono',monospace;font-size:10px;color:var(--amber);display:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+
+/* ACORD list */
+.acord-list{display:flex;flex-direction:column;gap:7px;margin-bottom:8px;}
+.acord-item{display:flex;align-items:center;gap:7px;background:var(--surface2);border:1px solid var(--border);border-radius:5px;padding:6px 10px;}
+.acord-num{font-family:'DM Mono',monospace;font-size:9px;color:var(--amber);min-width:52px;}
+.acord-name{font-size:11px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text-dim);}
+.acord-name.loaded{color:var(--text);}
+.btn-remove{background:none;border:none;cursor:pointer;color:var(--text-faint);font-size:12px;padding:1px 3px;border-radius:3px;transition:color 0.15s;}
+.btn-remove:hover{color:var(--red);}
+.btn-add-acord{width:100%;background:none;border:1.5px dashed var(--border2);border-radius:5px;padding:7px;font-family:'DM Sans',sans-serif;font-size:11px;color:var(--text-dim);cursor:pointer;transition:all 0.15s;display:flex;align-items:center;justify-content:center;gap:5px;}
+.btn-add-acord:hover{border-color:var(--amber);color:var(--amber);}
+
+/* ACTION BAR */
+.action-bar{display:flex;align-items:center;gap:12px;margin-bottom:28px;flex-wrap:wrap;}
+.btn-compare{background:var(--amber);color:#09111a;border:none;padding:11px 26px;border-radius:7px;font-family:'Syne',sans-serif;font-weight:700;font-size:13px;letter-spacing:0.04em;cursor:pointer;transition:all 0.15s;display:flex;align-items:center;gap:7px;}
+.btn-compare:hover{background:#fbbf24;transform:translateY(-1px);}
+.btn-compare:disabled{opacity:0.45;cursor:not-allowed;transform:none;}
+.action-hint{font-size:11px;color:var(--text-dim);}
+.progress-wrap{flex:1;height:2px;background:var(--border);border-radius:2px;overflow:hidden;display:none;max-width:280px;}
+.progress-bar{height:100%;background:var(--amber);width:0%;transition:width 0.5s ease;animation:pulse 1.5s ease-in-out infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.5}}
+
+/* LOADING */
+.loading-state{display:none;padding:32px 24px;max-width:540px;margin:0 auto;}
+.progress-shell{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:24px 28px;}
+.progress-title{font-family:'Syne',sans-serif;font-weight:700;font-size:15px;margin-bottom:4px;}
+.progress-sub{font-size:11px;color:var(--text-dim);margin-bottom:20px;}
+.pct-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;}
+.pct-label{font-family:'DM Mono',monospace;font-size:10px;color:var(--text-dim);}
+.pct-num{font-family:'DM Mono',monospace;font-size:13px;font-weight:700;color:var(--amber);}
+.pbar-track{height:6px;background:var(--border);border-radius:6px;overflow:hidden;margin-bottom:20px;}
+.pbar-fill{height:100%;background:linear-gradient(90deg,var(--amber),#fcd34d);border-radius:6px;transition:width 0.6s cubic-bezier(.4,0,.2,1);width:0%;}
+.steps-list{display:flex;flex-direction:column;gap:8px;}
+.step-item{display:flex;align-items:center;gap:10px;font-size:11px;}
+.step-dot{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--border2);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:9px;font-family:'DM Mono',monospace;transition:all 0.3s;}
+.step-dot.done{background:var(--green);border-color:var(--green);color:#09111a;}
+.step-dot.active{background:var(--amber);border-color:var(--amber);color:#09111a;animation:stepPulse 1s ease-in-out infinite;}
+.step-dot.pending{color:var(--text-faint);}
+@keyframes stepPulse{0%,100%{opacity:1}50%{opacity:0.5}}
+.step-label{flex:1;color:var(--text-dim);transition:color 0.3s;}
+.step-label.active{color:var(--text);font-weight:500;}
+.step-label.done{color:var(--text-dim);}
+.step-time{font-family:'DM Mono',monospace;font-size:9px;color:var(--text-faint);}
+.elapsed-bar{margin-top:16px;font-family:'DM Mono',monospace;font-size:9px;color:var(--text-faint);text-align:right;}
+
+/* ERROR */
+.error-box{background:var(--red-bg);border:1px solid rgba(248,113,113,0.25);border-radius:7px;padding:13px 17px;font-size:12px;color:var(--red);display:none;margin-bottom:18px;}
+
+/* RESULTS TABS */
+.results-tabs{display:flex;gap:2px;margin-bottom:0;border-bottom:1px solid var(--border);}
+.rtab{padding:9px 18px;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;cursor:pointer;color:var(--text-dim);border-bottom:2px solid transparent;transition:all 0.15s;background:none;border-left:none;border-right:none;border-top:none;}
+.rtab.active{color:var(--amber);border-bottom-color:var(--amber);}
+.rtab:hover:not(.active){color:var(--text);}
+.rtab-count{font-size:8px;background:var(--surface2);padding:1px 5px;border-radius:2px;margin-left:4px;font-family:'DM Mono',monospace;}
+
+/* RESULTS HEADER */
+#results{display:none;}
+.results-hdr{display:flex;align-items:center;justify-content:space-between;padding:14px 0 12px;flex-wrap:wrap;gap:10px;}
+.results-title{font-family:'Syne',sans-serif;font-weight:700;font-size:16px;}
+.chips{display:flex;gap:7px;flex-wrap:wrap;}
+.chip{font-family:'DM Mono',monospace;font-size:9px;font-weight:500;padding:3px 9px;border-radius:3px;letter-spacing:0.04em;}
+.chip-g{background:var(--green-bg);color:var(--green);border:1px solid rgba(52,211,153,0.2);}
+.chip-r{background:var(--red-bg);color:var(--red);border:1px solid rgba(248,113,113,0.2);}
+.chip-y{background:var(--yellow-bg);color:var(--yellow);border:1px solid rgba(251,191,36,0.2);}
+.chip-p{background:var(--purple-bg);color:var(--purple);border:1px solid rgba(167,139,250,0.2);}
+
+/* TABLE */
+.table-outer{overflow-x:auto;border-radius:9px;border:1px solid var(--border);margin-bottom:18px;}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+thead tr{background:var(--surface2);}
+thead th{padding:9px 13px;text-align:left;font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.1em;text-transform:uppercase;color:var(--text-dim);border-bottom:1px solid var(--border);white-space:nowrap;}
+thead th.acord-col{color:var(--teal);}
+thead th.prior-col{color:var(--blue);}
+tbody tr{border-bottom:1px solid rgba(26,48,69,0.5);transition:background 0.15s;}
+tbody tr:last-child{border-bottom:none;}
+tbody tr:hover{background:rgba(255,255,255,0.015);}
+tbody tr.row-mismatch{background:rgba(248,113,113,0.03);}
+tbody tr.row-missing{background:rgba(251,191,36,0.03);}
+tbody tr.row-approved{background:rgba(167,139,250,0.04);}
+tbody tr.row-section{background:rgba(245,158,11,0.04)!important;}
+td{padding:9px 13px;vertical-align:middle;}
+td.field-name{font-family:'DM Mono',monospace;font-size:10px;color:var(--text-dim);font-weight:500;white-space:nowrap;width:180px;}
+td.field-name.user-added{color:var(--teal);}
+td.field-name.extra-finding{color:var(--purple);}
+.extra-dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--purple);margin-right:5px;vertical-align:middle;}
+tbody tr.row-extra td.field-name{color:var(--purple);}
+.section-extra{background:rgba(167,139,250,0.06)!important;}
+.section-extra td{color:var(--purple)!important;border-top:2px solid rgba(167,139,250,0.2)!important;}
+
+/* VALUE CELLS */
+.val-wrap{display:flex;align-items:flex-start;gap:5px;min-width:90px;max-width:200px;}
+.val-text{flex:1;line-height:1.5;word-break:break-word;}
+.val-text.mismatch{color:var(--red);}
+.val-text.missing{color:var(--text-faint);font-style:italic;}
+.val-text.corrected{color:var(--teal);}
+.edit-btn{background:none;border:none;cursor:pointer;color:var(--text-faint);font-size:11px;padding:2px;border-radius:2px;opacity:0;transition:all 0.15s;flex-shrink:0;}
+tbody tr:hover .edit-btn{opacity:1;}
+.edit-btn:hover{color:var(--amber);}
+.edit-wrap{display:none;flex-direction:column;gap:4px;}
+.edit-wrap.active{display:flex;}
+.val-wrap.editing .val-text,.val-wrap.editing .edit-btn{display:none;}
+.edit-input{background:var(--surface2);border:1px solid var(--amber);border-radius:4px;padding:4px 7px;font-family:'DM Sans',sans-serif;font-size:11px;color:var(--text);width:100%;outline:none;}
+.edit-actions{display:flex;gap:4px;}
+.btn-save-edit{background:var(--amber);color:#09111a;border:none;border-radius:3px;padding:2px 9px;font-size:10px;font-weight:600;cursor:pointer;}
+.btn-cancel-edit{background:none;border:1px solid var(--border2);color:var(--text-dim);border-radius:3px;padding:2px 9px;font-size:10px;cursor:pointer;}
+
+/* STATUS */
+.status-wrap{position:relative;}
+.badge{display:inline-flex;align-items:center;gap:3px;font-family:'DM Mono',monospace;font-size:9px;font-weight:500;padding:2px 7px;border-radius:3px;cursor:pointer;transition:all 0.15s;white-space:nowrap;border:1px solid transparent;}
+.badge-match{background:var(--green-bg);color:var(--green);border-color:rgba(52,211,153,0.2);}
+.badge-mismatch{background:var(--red-bg);color:var(--red);border-color:rgba(248,113,113,0.2);}
+.badge-missing{background:var(--yellow-bg);color:var(--yellow);border-color:rgba(251,191,36,0.2);}
+.badge-partial{background:var(--blue-bg);color:var(--blue);border-color:rgba(96,165,250,0.2);}
+.badge-approved{background:var(--purple-bg);color:var(--purple);border-color:rgba(167,139,250,0.2);}
+.status-dropdown{position:absolute;top:calc(100% + 3px);left:0;background:var(--surface2);border:1px solid var(--border2);border-radius:6px;padding:3px;z-index:50;display:none;min-width:120px;}
+.status-dropdown.open{display:block;}
+.status-opt{padding:5px 9px;font-family:'DM Mono',monospace;font-size:9px;border-radius:3px;cursor:pointer;transition:background 0.1s;display:flex;align-items:center;gap:5px;}
+.status-opt:hover{background:var(--border);}
+
+/* ACTION COL */
+.action-cell{display:flex;align-items:center;gap:5px;}
+.btn-approve{background:none;border:1px solid var(--border2);border-radius:4px;padding:3px 7px;font-size:9px;cursor:pointer;color:var(--text-dim);transition:all 0.15s;font-family:'DM Mono',monospace;}
+.btn-approve:hover{border-color:var(--purple);color:var(--purple);}
+.btn-approve.approved{background:var(--purple-bg);border-color:rgba(167,139,250,0.3);color:var(--purple);}
+.btn-del-row{background:none;border:none;cursor:pointer;color:var(--text-faint);font-size:11px;padding:2px;opacity:0;transition:all 0.15s;}
+tbody tr:hover .btn-del-row{opacity:1;}
+.btn-del-row:hover{color:var(--red);}
+
+/* ADD ROW */
+.add-row-bar{padding:9px 13px;background:var(--surface);border-top:1px dashed var(--border);}
+.btn-add-row{background:none;border:none;cursor:pointer;color:var(--text-dim);font-size:11px;display:flex;align-items:center;gap:5px;transition:color 0.15s;font-family:'DM Sans',sans-serif;}
+.btn-add-row:hover{color:var(--teal);}
+
+/* FORMS REVIEW TABLE */
+.forms-table{width:100%;border-collapse:collapse;font-size:12px;}
+.forms-table th{padding:9px 13px;text-align:left;font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.1em;text-transform:uppercase;color:var(--text-dim);border-bottom:1px solid var(--border);background:var(--surface2);}
+.forms-table td{padding:9px 13px;border-bottom:1px solid rgba(26,48,69,0.4);}
+.forms-table tr:hover td{background:rgba(255,255,255,0.015);}
+.forms-table tr.form-match td{background:rgba(52,211,153,0.03);}
+.forms-table tr.form-changed td{background:rgba(248,113,113,0.04);}
+.forms-table tr.form-new td{background:rgba(96,165,250,0.04);}
+.forms-table tr.form-removed td{background:rgba(251,191,36,0.04);}
+.form-badge{font-family:'DM Mono',monospace;font-size:9px;padding:2px 6px;border-radius:3px;}
+.form-badge-match{background:var(--green-bg);color:var(--green);}
+.form-badge-changed{background:var(--red-bg);color:var(--red);}
+.form-badge-new{background:var(--blue-bg);color:var(--blue);}
+.form-badge-removed{background:var(--yellow-bg);color:var(--yellow);}
+
+/* DOWNLOAD BAR */
+.download-bar{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:24px;}
+.btn-dl{background:none;border:1px solid var(--border2);color:var(--text);padding:8px 16px;border-radius:6px;font-size:11px;cursor:pointer;transition:all 0.15s;display:flex;align-items:center;gap:6px;font-family:'DM Sans',sans-serif;}
+.btn-dl:hover{border-color:var(--amber);color:var(--amber);}
+.btn-dl-primary{background:var(--amber);color:#09111a;border:none;padding:8px 16px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;font-family:'Syne',sans-serif;}
+.btn-dl-primary:hover{background:#fbbf24;}
+
+/* FEEDBACK LOG */
+.feedback-section{margin-top:24px;}
+.feedback-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.feedback-title{font-family:'Syne',sans-serif;font-weight:700;font-size:14px;display:flex;align-items:center;gap:7px;}
+.fb-badge{font-family:'DM Mono',monospace;font-size:9px;background:var(--amber-soft);color:var(--amber);padding:2px 7px;border-radius:3px;}
+.btn-clr-mem{background:none;border:1px solid var(--border2);color:var(--text-dim);padding:5px 11px;border-radius:4px;font-size:10px;cursor:pointer;transition:all 0.15s;}
+.btn-clr-mem:hover{border-color:var(--red);color:var(--red);}
+.fb-list{background:var(--surface);border:1px solid var(--border);border-radius:7px;overflow:hidden;}
+.fb-item{display:grid;grid-template-columns:140px 1fr 1fr 80px 80px;gap:10px;align-items:center;padding:9px 14px;border-bottom:1px solid rgba(26,48,69,0.4);font-size:11px;}
+.fb-item:last-child{border-bottom:none;}
+.fb-field{font-family:'DM Mono',monospace;font-size:9px;color:var(--text-dim);}
+.fb-old{color:var(--red);text-decoration:line-through;opacity:0.7;}
+.fb-new{color:var(--teal);}
+.fb-type{font-family:'DM Mono',monospace;font-size:8px;padding:2px 5px;border-radius:2px;}
+.fbt-correction{background:var(--yellow-bg);color:var(--yellow);}
+.fbt-override{background:var(--red-bg);color:var(--red);}
+.fbt-approved{background:var(--purple-bg);color:var(--purple);}
+.fbt-added{background:var(--blue-bg);color:var(--blue);}
+.fb-date{font-family:'DM Mono',monospace;font-size:8px;color:var(--text-faint);}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:200;display:none;align-items:center;justify-content:center;padding:16px;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--surface);border:1px solid var(--border2);border-radius:10px;padding:22px;width:100%;max-width:520px;max-height:90vh;overflow-y:auto;}
+.modal h3{font-family:'Syne',sans-serif;font-weight:700;font-size:15px;margin-bottom:5px;}
+.modal-sub{font-size:11px;color:var(--text-dim);margin-bottom:17px;}
+.form-row{margin-bottom:12px;}
+.form-lbl{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-dim);margin-bottom:4px;}
+.form-input{width:100%;background:var(--surface2);border:1px solid var(--border2);border-radius:5px;padding:7px 10px;font-family:'DM Sans',sans-serif;font-size:12px;color:var(--text);outline:none;transition:border-color 0.15s;}
+.form-input:focus{border-color:var(--amber);}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;}
+.btn-modal-save{background:var(--amber);color:#09111a;border:none;padding:8px 18px;border-radius:6px;font-weight:700;font-size:12px;cursor:pointer;font-family:'Syne',sans-serif;}
+.btn-modal-cancel{background:none;border:1px solid var(--border2);color:var(--text-dim);padding:8px 18px;border-radius:6px;font-size:12px;cursor:pointer;}
+
+/* FIELD MANAGER */
+.fm-modal{max-width:760px;max-height:88vh;display:flex;flex-direction:column;}
+.fm-modal h3{font-family:'Syne',sans-serif;font-weight:700;font-size:15px;margin-bottom:3px;}
+.fm-tabs{display:flex;gap:2px;margin-bottom:14px;border-bottom:1px solid var(--border);}
+.fm-tab{padding:7px 14px;font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.08em;text-transform:uppercase;cursor:pointer;color:var(--text-dim);border-bottom:2px solid transparent;transition:all 0.15s;background:none;border-left:none;border-right:none;border-top:none;}
+.fm-tab.active{color:var(--amber);border-bottom-color:var(--amber);}
+.fm-body{flex:1;overflow-y:auto;min-height:0;}
+.fm-sec-block{margin-bottom:16px;background:var(--surface2);border:1px solid var(--border);border-radius:7px;overflow:hidden;}
+.fm-sec-head{display:flex;align-items:center;justify-content:space-between;padding:9px 13px;background:rgba(245,158,11,0.04);border-bottom:1px solid var(--border);}
+.fm-sec-name{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.08em;text-transform:uppercase;color:var(--amber);}
+.fm-sec-count{font-family:'DM Mono',monospace;font-size:8px;color:var(--text-faint);}
+.fm-field-list{padding:4px 0;}
+.fm-field-row{display:flex;align-items:center;gap:7px;padding:4px 13px;transition:background 0.1s;}
+.fm-field-row:hover{background:rgba(255,255,255,0.02);}
+.fm-dot{width:4px;height:4px;border-radius:50%;flex-shrink:0;}
+.fm-dot-bi{background:var(--text-faint);}
+.fm-dot-cu{background:var(--teal);}
+.fm-ft{flex:1;font-size:11px;color:var(--text-dim);}
+.fm-ft.cu{color:var(--teal);}
+.fm-del{background:none;border:none;cursor:pointer;color:var(--text-faint);font-size:10px;padding:1px 3px;border-radius:2px;opacity:0;transition:all 0.15s;}
+.fm-field-row:hover .fm-del{opacity:1;}
+.fm-del:hover{color:var(--red);}
+.fm-add-form{padding:10px 13px;border-top:1px dashed var(--border);display:flex;gap:7px;align-items:flex-end;flex-wrap:wrap;}
+.fm-add-col{display:flex;flex-direction:column;gap:3px;flex:1;min-width:130px;}
+.fm-add-lbl{font-family:'DM Mono',monospace;font-size:8px;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-faint);}
+.fm-add-input{background:var(--surface);border:1px solid var(--border2);border-radius:4px;padding:6px 9px;font-family:'DM Sans',sans-serif;font-size:11px;color:var(--text);outline:none;transition:border-color 0.15s;}
+.fm-add-input:focus{border-color:var(--teal);}
+.btn-fm-add{background:var(--teal);color:#09111a;border:none;padding:7px 13px;border-radius:4px;font-weight:700;font-size:11px;cursor:pointer;white-space:nowrap;font-family:'Syne',sans-serif;}
+.fm-new-sec-form{padding:12px;border:1px dashed var(--border);border-radius:7px;margin-bottom:14px;}
+.fm-new-sec-form h4{font-family:'Syne',sans-serif;font-size:12px;font-weight:700;margin-bottom:9px;color:var(--text-dim);}
+.fm-row-inline{display:flex;gap:7px;align-items:flex-end;flex-wrap:wrap;}
+.fm-textarea{width:100%;background:var(--surface);border:1px solid var(--border2);border-radius:5px;padding:9px;font-family:'DM Mono',monospace;font-size:10px;color:var(--text);outline:none;resize:vertical;min-height:90px;}
+.fm-textarea:focus{border-color:var(--teal);}
+.fm-io-block{background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:14px;margin-bottom:12px;}
+.fm-io-block h4{font-family:'Syne',sans-serif;font-size:12px;font-weight:700;margin-bottom:6px;}
+.fm-io-block p{font-size:11px;color:var(--text-dim);margin-bottom:10px;line-height:1.6;}
+.fm-io-actions{display:flex;gap:7px;margin-top:9px;}
+.btn-io{background:none;border:1px solid var(--border2);color:var(--text-dim);padding:6px 12px;border-radius:4px;font-size:10px;cursor:pointer;transition:all 0.15s;}
+.btn-io:hover{border-color:var(--teal);color:var(--teal);}
+.btn-io-primary{background:var(--amber);color:#09111a;border:none;padding:6px 12px;border-radius:4px;font-size:10px;font-weight:700;cursor:pointer;}
+
+@media(max-width:768px){
+  .mode-grid,.upload-flex{flex-direction:column;}
+  .cov-grid{grid-template-columns:1fr;}
+  .fb-item{grid-template-columns:1fr 1fr;font-size:10px;}
+  .fb-date,.fb-type{display:none;}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-sq">SS</div>
+    <div>
+      <div class="logo-label">Sky Source</div>
+      <div class="logo-ver">Policy Comparator v3</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="tag tag-mem" id="memoryTag">🧠 Memory Active</div>
+    <button class="btn-hdr" onclick="openFieldManager()">⚙ Fields <span class="cf-badge" id="customFieldCount">0</span></button>
+    <div class="tag">WATAUGA INSURANCE</div>
+  </div>
+</header>
+
+<main>
+  <h1>Policy Comparator</h1>
+  <p class="subtitle">Select coverage types · choose comparison mode · upload PDFs · AI extracts only the relevant fields</p>
+
+  <div class="step-grid">
+
+    <!-- STEP 1: Coverage Selection -->
+    <div class="step-panel">
+      <div class="step-head">
+        <div class="step-num">1</div>
+        <div class="step-title">Select Coverage Type(s)</div>
+        <div class="step-desc">Only fields for selected coverages will be reviewed</div>
+      </div>
+      <div class="step-body">
+        <div class="cov-sel-bar">
+          <div class="cov-sel-count">Selected: <span id="covSelCount">0</span> coverage(s)</div>
+          <div class="cov-sel-actions">
+            <button class="btn-cov-all" onclick="selectAllCoverages()">Select All</button>
+            <button class="btn-cov-none" onclick="selectNoneCoverages()">Deselect All</button>
+          </div>
+        </div>
+        <div class="cov-grid" id="covGrid"></div>
+        <div class="cov-note">ℹ Common fields (Insured Name, Policy Number, Dates, Addresses) are always included regardless of selection.</div>
+      </div>
+    </div>
+
+    <!-- STEP 2: Comparison Mode -->
+    <div class="step-panel">
+      <div class="step-head">
+        <div class="step-num">2</div>
+        <div class="step-title">Comparison Mode</div>
+        <div class="step-desc">What do you want to compare?</div>
+      </div>
+      <div class="step-body">
+        <div class="mode-grid">
+          <label class="mode-card">
+            <input type="radio" name="mode" id="modeAcord" value="acord" checked onchange="onModeChange()"/>
+            <div class="mode-label">
+              <span class="mode-icon">📋</span>
+              <div>
+                <div class="mode-name">Policy vs ACORD</div>
+                <div class="mode-sub">Compare renewal policy against ACORD application(s)</div>
+              </div>
+            </div>
+          </label>
+          <label class="mode-card">
+            <input type="radio" name="mode" id="modePrior" value="prior" onchange="onModeChange()"/>
+            <div class="mode-label">
+              <span class="mode-icon">📄</span>
+              <div>
+                <div class="mode-name">Current vs Prior Term</div>
+                <div class="mode-sub">Compare current policy with prior term — field review + forms comparison</div>
+              </div>
+            </div>
+          </label>
+          <label class="mode-card">
+            <input type="radio" name="mode" id="modeFull" value="full" onchange="onModeChange()"/>
+            <div class="mode-label">
+              <span class="mode-icon">🔍</span>
+              <div>
+                <div class="mode-name">Full Review (All 3)</div>
+                <div class="mode-sub">Current policy vs Prior term + ACORD(s)</div>
+              </div>
+            </div>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 3: Upload Documents -->
+    <div class="step-panel">
+      <div class="step-head">
+        <div class="step-num">3</div>
+        <div class="step-title">Upload Documents</div>
+        <div class="step-desc" id="uploadDesc">Policy PDF + ACORD PDF(s)</div>
+      </div>
+      <div class="step-body">
+        <div class="upload-flex" id="uploadFlex">
+
+          <!-- Current Policy -->
+          <div class="upload-col">
+            <div class="upload-col-label">Current Term Policy</div>
+            <div class="upload-col-title">Renewal Policy PDF</div>
+            <div class="drop-zone" id="dropPolicy">
+              <input type="file" accept=".pdf" id="filePolicy" onchange="handlePolicy(this)"/>
+              <div class="drop-icon">📄</div>
+              <div class="drop-hint"><strong>Click or drag</strong><br/>Renewal Policy PDF</div>
+            </div>
+            <div class="file-pill" id="policyPill"></div>
+          </div>
+
+          <!-- Prior Policy (shown in prior/full mode) -->
+          <div class="upload-col" id="priorCol" style="display:none;">
+            <div class="upload-col-label">Prior Term Policy</div>
+            <div class="upload-col-title">Prior Policy PDF</div>
+            <div class="drop-zone" id="dropPrior">
+              <input type="file" accept=".pdf" id="filePrior" onchange="handlePrior(this)"/>
+              <div class="drop-icon">📋</div>
+              <div class="drop-hint"><strong>Click or drag</strong><br/>Prior Term Policy PDF</div>
+            </div>
+            <div class="file-pill" id="priorPill"></div>
+          </div>
+
+          <!-- ACORD uploads (shown in acord/full mode) -->
+          <div class="upload-col" id="acordCol">
+            <div class="upload-col-label">ACORD Application(s)</div>
+            <div class="upload-col-title">ACORD PDF(s)</div>
+            <div class="acord-list" id="acordList"></div>
+            <button class="btn-add-acord" onclick="addAcordSlot()">＋ Add ACORD PDF</button>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /step-grid -->
+
+  <!-- ACTION BAR -->
+  <div class="action-bar">
+    <button class="btn-compare" id="compareBtn" onclick="runComparison()" disabled>⚡ Run Comparison</button>
+    <div class="progress-wrap" id="progressWrap"><div class="progress-bar" id="progressBar"></div></div>
+    <span class="action-hint" id="hintText">Select coverage(s) and upload documents</span>
+  </div>
+
+  <div class="error-box" id="errorBox"></div>
+  <div class="loading-state" id="loadingState">
+    <div class="progress-shell">
+      <div class="progress-title">Running AI Comparison</div>
+      <div class="progress-sub" id="progressSub">Initialising…</div>
+      <div class="pct-row">
+        <span class="pct-label">PROGRESS</span>
+        <span class="pct-num" id="pctNum">0%</span>
+      </div>
+      <div class="pbar-track"><div class="pbar-fill" id="pbarFill"></div></div>
+      <div class="steps-list" id="stepsList"></div>
+      <div class="elapsed-bar" id="elapsedBar">Elapsed: 0s</div>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="results">
+    <div class="results-hdr">
+      <div class="results-title">Comparison Results</div>
+      <div class="chips">
+        <div class="chip chip-g" id="chipMatch">✓ 0 Match</div>
+        <div class="chip chip-r" id="chipMismatch">✗ 0 Mismatch</div>
+        <div class="chip chip-y" id="chipMissing">— 0 Missing</div>
+        <div class="chip chip-p" id="chipApproved">✔ 0 Approved</div>
+        <div class="chip" id="chipExtra" style="background:var(--purple-bg);color:var(--purple);border:1px solid rgba(167,139,250,0.2);display:none;">✦ 0 Additional</div>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="results-tabs">
+      <button class="rtab active" id="rtab-fields" onclick="switchResultTab('fields')">📋 Field Review <span class="rtab-count" id="rtab-fields-count">0</span></button>
+      <button class="rtab" id="rtab-forms" onclick="switchResultTab('forms')" style="display:none;">📑 Forms Review <span class="rtab-count" id="rtab-forms-count">0</span></button>
+    </div>
+
+    <!-- Field Review Tab -->
+    <div id="rpane-fields">
+      <div class="table-outer">
+        <table id="mainTable">
+          <thead id="mainThead"><tr></tr></thead>
+          <tbody id="mainBody"></tbody>
+        </table>
+        <div class="add-row-bar">
+          <button class="btn-add-row" onclick="openAddRowModal()">＋ Add missing field manually</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Forms Review Tab -->
+    <div id="rpane-forms" style="display:none;">
+      <div class="table-outer">
+        <table class="forms-table">
+          <thead>
+            <tr>
+              <th>Form Number</th>
+              <th>Edition</th>
+              <th>Description</th>
+              <th>Current Term</th>
+              <th>Prior Term</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="formsBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="download-bar">
+      <button class="btn-dl-primary" onclick="downloadChecklist()">📥 Download Policy Checklist</button>
+      <button class="btn-dl" onclick="downloadCSV()">📊 Download CSV</button>
+      <button class="btn-dl" onclick="downloadReport()">📄 Download HTML Report</button>
+    </div>
+
+    <!-- Feedback/Memory -->
+    <div class="feedback-section">
+      <div class="feedback-hdr">
+        <div class="feedback-title">🧠 AI Training Memory <span class="fb-badge" id="memCount">0 corrections</span></div>
+        <button class="btn-clr-mem" onclick="clearMemory()">Clear Memory</button>
+      </div>
+      <div class="fb-list" id="feedbackList">
+        <div style="padding:16px;text-align:center;color:var(--text-faint);font-size:12px;">No corrections yet. Edit cells above to train the AI.</div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- ADD ROW MODAL -->
+<div class="modal-overlay" id="addRowModal">
+  <div class="modal">
+    <h3>Add Missing Field</h3>
+    <p class="modal-sub">Add a field the AI missed. Saved to your training memory.</p>
+    <div class="form-row"><div class="form-lbl">Field Name</div><input class="form-input" id="newFieldName" placeholder="e.g. Umbrella Limit"/></div>
+    <div class="form-row"><div class="form-lbl">Policy Value</div><input class="form-input" id="newFieldPolicy" placeholder="Value from Policy PDF"/></div>
+    <div id="newAcordInputs"></div>
+    <div class="modal-actions">
+      <button class="btn-modal-cancel" onclick="closeAddRowModal()">Cancel</button>
+      <button class="btn-modal-save" onclick="saveNewRow()">Add Field</button>
+    </div>
+  </div>
+</div>
+
+<!-- FIELD MANAGER MODAL -->
+<div class="modal-overlay" id="fieldManagerModal">
+  <div class="modal fm-modal">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:3px;">
+      <div><h3>⚙ Field Manager</h3><p class="modal-sub" style="margin-bottom:0;">Add custom fields to any section. Saved permanently and always included in AI comparisons.</p></div>
+      <button onclick="closeFieldManager()" style="background:none;border:none;color:var(--text-dim);font-size:17px;cursor:pointer;padding:0 3px;">✕</button>
+    </div>
+    <div class="fm-tabs">
+      <button class="fm-tab active" id="fmTab-fields" onclick="switchFmTab('fields')">📋 All Fields</button>
+      <button class="fm-tab" id="fmTab-newsection" onclick="switchFmTab('newsection')">＋ New Section</button>
+      <button class="fm-tab" id="fmTab-io" onclick="switchFmTab('io')">📤 Import / Export</button>
+    </div>
+    <div class="fm-body" id="fmPane-fields"><div id="fmFieldsList"></div></div>
+    <div class="fm-body" id="fmPane-newsection" style="display:none;">
+      <div class="fm-new-sec-form">
+        <h4>Create a New Section</h4>
+        <div class="fm-row-inline">
+          <div class="fm-add-col"><div class="fm-add-lbl">Section Name</div><input class="fm-add-input" id="newSecName" placeholder="e.g. 4.1 Umbrella &amp; Excess Liability"/></div>
+          <button class="btn-fm-add" onclick="createNewSection()">Create</button>
+        </div>
+      </div>
+    </div>
+    <div class="fm-body" id="fmPane-io" style="display:none;">
+      <div class="fm-io-block">
+        <h4>📥 Import Fields</h4>
+        <p>One per line: <code style="color:var(--teal);font-size:10px;">Section Name | Field Name</code></p>
+        <textarea class="fm-textarea" id="importTextarea" placeholder="4.1 Umbrella | UMB - Policy Number&#10;4.1 Umbrella | UMB - Limit"></textarea>
+        <div class="fm-io-actions"><button class="btn-io-primary" onclick="importFields()">Import</button><button class="btn-io" onclick="document.getElementById('importTextarea').value=''">Clear</button></div>
+      </div>
+      <div class="fm-io-block">
+        <h4>📤 Export Custom Fields</h4>
+        <textarea class="fm-textarea" id="exportTextarea" readonly style="min-height:70px;"></textarea>
+        <div class="fm-io-actions"><button class="btn-io" onclick="exportFields()">Generate</button><button class="btn-io" onclick="copyExport()">Copy</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════
+let policyData=null, priorData=null;
+let acordSlots=[], acordCounter=0;
+let tableRows=[], formsRows=[], corrections=[], customFields=[];
+let selectedCoverages=new Set();
+
+const CORRECTIONS_KEY='ss_v3_corrections';
+const CUSTOM_FIELDS_KEY='ss_v3_custom_fields';
+
+// ═══════════════════════════════════════════════════════
+// COVERAGE CARD DEFINITIONS
+// ═══════════════════════════════════════════════════════
+const COVERAGE_CARDS=[
+  {key:'Workers Compensation',    icon:'🦺', name:"Workers' Compensation",   sub:'WC & Employers Liability · Sections 1.1–1.6',              iconCls:'cov-icon-orange'},
+  {key:'D&O / EPL',               icon:'🏛', name:'D&O / EPL',               sub:'Directors & Officers · EPL · Fiduciary · Sections 2.1–2.7', iconCls:'cov-icon-blue'},
+  {key:'General Liability',       icon:'🛡', name:'General Liability',        sub:'Occurrence & Claims-Made · GL Limits & Classes',            iconCls:'cov-icon-teal'},
+  {key:'Property',                icon:'🏢', name:'Property',                 sub:'Buildings · BPP · Business Income · Special Coverages',     iconCls:'cov-icon-amber'},
+  {key:'Auto',                    icon:'🚗', name:'Commercial Auto',           sub:'Scheduled Vehicles · Hired & Non-Owned · Physical Damage',  iconCls:'cov-icon-purple'},
+  {key:'Crime and Fidelity',      icon:'🔐', name:'Crime & Fidelity',          sub:'Employee Dishonesty · Money · Funds Transfer Fraud',        iconCls:'cov-icon-red'},
+  {key:'Crime Expanded',          icon:'💻', name:'Crime Expanded',            sub:'Social Engineering · Impersonation · Cyber Fraud',          iconCls:'cov-icon-red'},
+  {key:'Contractors Equipment',   icon:'🔧', name:"Contractors' Equipment",   sub:'Scheduled & Blanket Equipment · Tools · Transit',           iconCls:'cov-icon-amber'},
+  {key:'Terrorism Coverage',         icon:'⚠️',  name:'Terrorism Coverage',          sub:'TRIA Disclosure · Certified Acts · Premium Allocation',              iconCls:'cov-icon-yellow'},
+  {key:'Garage Dealer',              icon:'🚘',  name:'Garage / Auto Dealer',         sub:'Garage Operations · Auto Dealers · Garagekeepers',                   iconCls:'cov-icon-teal'},
+  {key:'Umbrella / Excess',          icon:'☂️',  name:'Umbrella / Excess Liability',  sub:'Follow-Form · Underlying Schedule · Drop-Down · SIR',                iconCls:'cov-icon-blue'},
+  {key:'Cyber Liability',            icon:'🔒',  name:'Cyber Liability',              sub:'First & Third Party · Ransomware · Breach Response · Extortion',      iconCls:'cov-icon-red'},
+  {key:'Professional Liability',     icon:'📝',  name:'Professional Liability / E&O', sub:'Claims-Made · Retroactive Date · Defense Costs · Consent to Settle',  iconCls:'cov-icon-purple'},
+  {key:'Inland Marine',              icon:'📦',  name:'Inland Marine',                sub:'Installation Floater · Builders Risk · Bailee · Cargo · Fine Arts',   iconCls:'cov-icon-amber'},
+  {key:'Equipment Breakdown',        icon:'⚙️',  name:'Equipment Breakdown',          sub:'Boiler & Machinery · Mechanical/Electrical · Business Income',        iconCls:'cov-icon-gray'},
+  {key:'Liquor Liability',           icon:'🍺',  name:'Liquor Liability',             sub:'Host Liquor · Dram Shop · Assault & Battery Exclusion Review',        iconCls:'cov-icon-orange'},
+  {key:'Employment Benefits',        icon:'👥',  name:'Employment Benefits Liability',sub:'ERISA · Benefits Administration Errors · Claims-Made',                iconCls:'cov-icon-teal'},
+  {key:'Builders Risk',              icon:'🏗',  name:"Builder's Risk",               sub:'Construction Projects · Soft Costs · Delay in Completion · Transit',  iconCls:'cov-icon-amber'},
+  {key:'Cross-Policy / General',     icon:'🔗',  name:'Cross-Policy / General',       sub:'Gap Analysis · Renewal Dates · Admin · Section 3',                   iconCls:'cov-icon-gray'},
+];
+
+function renderCoverageGrid(){
+  const grid=document.getElementById('covGrid'); if(!grid) return;
+  grid.innerHTML=COVERAGE_CARDS.map(c=>{
+    const sel=selectedCoverages.has(c.key);
+    return `<div class="cov-card ${sel?'selected':''}" onclick="toggleCoverage('${c.key}')" title="${c.name}">
+      <div class="cov-card-icon ${c.iconCls}">${c.icon}</div>
+      <div class="cov-card-text">
+        <div class="cov-card-name">${c.name}</div>
+        <div class="cov-card-sub">${c.sub}</div>
+      </div>
+      <div class="cov-check">${sel?'✓':''}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('covSelCount').textContent=selectedCoverages.size;
+}
+
+function toggleCoverage(key){
+  if(selectedCoverages.has(key)) selectedCoverages.delete(key);
+  else selectedCoverages.add(key);
+  renderCoverageGrid();
+  checkReady();
+}
+
+function selectAllCoverages(){
+  COVERAGE_CARDS.forEach(c=>selectedCoverages.add(c.key));
+  renderCoverageGrid(); checkReady();
+}
+
+function selectNoneCoverages(){
+  selectedCoverages.clear();
+  renderCoverageGrid(); checkReady();
+}
+
+const BUILTIN_SECTIONS=[
+  '1.1 Policy Identification','1.2 Coverage & Limits','1.3 Premium & Rating',
+  '1.4 Classification of Operations','1.5 Endorsements','1.6 Policy Conditions & Claims',
+  '2.1 Policy Identification','2.2 Directors & Officers (D&O) Coverage',
+  '2.3 Employment Practices Liability (EPL) Coverage','2.4 Fiduciary Liability',
+  '2.5 Data & Security+ Endorsement','2.6 Key Exclusions','2.7 Policy Conditions & Claims',
+  '3.1 Coverage Gap Analysis','3.2 Key Renewal Dates & Deadlines','3.3 Administrative Accuracy',
+  'Core Policy Review','Locations / Premises',
+  'General Liability','Property','Workers Compensation','D&O / EPL','Auto',
+  'Crime and Fidelity','Crime Expanded','Contractors Equipment','Terrorism Coverage','Garage Dealer',
+  'Umbrella / Excess','Cyber Liability','Professional Liability','Inland Marine',
+  'Equipment Breakdown','Liquor Liability','Employment Benefits','Builders Risk',
+  'Cross-Policy / General'
+];
+
+window.onload=()=>{ loadMemory(); loadCustomFields(); renderCoverageGrid(); addAcordSlot(); onModeChange(); };
+
+// ═══════════════════════════════════════════════════════
+// MODE
+// ═══════════════════════════════════════════════════════
+function getMode(){ return document.querySelector('input[name="mode"]:checked')?.value||'acord'; }
+
+let detectedCoverages=[];
+
+function onModeChange(){
+  const mode=getMode();
+  const priorCol=document.getElementById('priorCol');
+  const acordCol=document.getElementById('acordCol');
+  const uploadDesc=document.getElementById('uploadDesc');
+  if(mode==='acord'){
+    priorCol.style.display='none'; acordCol.style.display='block';
+    uploadDesc.textContent='Current Policy PDF + ACORD Application PDF(s)';
+  } else if(mode==='prior'){
+    priorCol.style.display='block'; acordCol.style.display='none';
+    uploadDesc.textContent='Current Term Policy PDF + Prior Term Policy PDF';
+  } else {
+    priorCol.style.display='block'; acordCol.style.display='block';
+    uploadDesc.textContent='Current Policy + Prior Term Policy + ACORD(s)';
+  }
+  checkReady();
+}
+
+function checkReady(){
+  const mode=getMode();
+  const hasPolicy=!!policyData;
+  const hasPrior=!!priorData;
+  const hasAcord=acordSlots.some(s=>s.data);
+  const hasCov=selectedCoverages.size>0;
+  let ready=false, hint='';
+  if(!hasCov){ hint='Select at least one coverage type'; }
+  else if(!hasPolicy){ hint='Upload the Current Term Policy PDF'; }
+  else if(mode==='acord'&&!hasAcord){ hint='Upload at least one ACORD PDF'; }
+  else if(mode==='prior'&&!hasPrior){ hint='Upload the Prior Term Policy PDF'; }
+  else if(mode==='full'&&(!hasPrior||!hasAcord)){ hint='Upload Prior Term Policy + at least one ACORD'; }
+  else { ready=true; const parts=[]; if(hasPrior) parts.push('Prior Policy'); if(hasAcord) parts.push(`${acordSlots.filter(s=>s.data).length} ACORD(s)`); hint=`Ready — ${selectedCoverages.size} coverage(s) · Current Policy + ${parts.join(' + ')}`; }
+  const btn=document.getElementById('compareBtn');
+  if(btn) btn.disabled=!ready;
+  const h=document.getElementById('hintText');
+  if(h) h.textContent=hint;
+}
+
+// ═══════════════════════════════════════════════════════
+// UPLOAD HANDLERS
+// ═══════════════════════════════════════════════════════
+function handlePolicy(input){
+  const file=input.files[0]; if(!file) return;
+  toBase64(file,b64=>{ policyData=b64; showPill('policyPill','dropPolicy',file.name); checkReady(); });
+}
+function handlePrior(input){
+  const file=input.files[0]; if(!file) return;
+  toBase64(file,b64=>{ priorData=b64; showPill('priorPill','dropPrior',file.name); checkReady(); });
+}
+function addAcordSlot(){
+  const id=++acordCounter; acordSlots.push({id,name:null,data:null});
+  renderAcordList(); checkReady();
+}
+function removeAcordSlot(id){ acordSlots=acordSlots.filter(s=>s.id!==id); renderAcordList(); checkReady(); }
+function handleAcordFile(id,input){
+  const file=input.files[0]; if(!file) return;
+  toBase64(file,b64=>{ const s=acordSlots.find(s=>s.id===id); if(s){s.name=file.name;s.data=b64;} renderAcordList(); checkReady(); });
+}
+function renderAcordList(){
+  const list=document.getElementById('acordList'); list.innerHTML='';
+  acordSlots.forEach((slot,idx)=>{
+    const div=document.createElement('div'); div.className='acord-item';
+    div.innerHTML=`<span class="acord-num">ACORD ${idx+1}</span>
+      <label style="flex:1;cursor:pointer;position:relative;overflow:hidden;">
+        <input type="file" accept=".pdf" style="position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;" onchange="handleAcordFile(${slot.id},this)"/>
+        <span class="acord-name ${slot.name?'loaded':''}">${slot.name||'Click to upload PDF…'}</span>
+      </label>
+      ${acordSlots.length>1?`<button class="btn-remove" onclick="removeAcordSlot(${slot.id})" title="Remove">✕</button>`:''}`;
+    list.appendChild(div);
+  });
+}
+function showPill(pillId,dropId,name){
+  const pill=document.getElementById(pillId); pill.style.display='block'; pill.textContent='📎 '+name;
+  document.getElementById(dropId)?.classList.add('has-file');
+}
+function toBase64(file,cb){ const r=new FileReader(); r.onload=e=>cb(e.target.result.split(',')[1]); r.readAsDataURL(file); }
+
+// ═══════════════════════════════════════════════════════
+// MEMORY
+// ═══════════════════════════════════════════════════════
+function loadMemory(){ try{corrections=JSON.parse(localStorage.getItem(CORRECTIONS_KEY)||'[]');}catch{corrections=[];} updateMemoryUI(); }
+function saveMemory(){ localStorage.setItem(CORRECTIONS_KEY,JSON.stringify(corrections)); updateMemoryUI(); }
+function clearMemory(){ if(!confirm('Clear all AI training memory?')) return; corrections=[]; saveMemory(); renderFeedbackLog(); }
+function updateMemoryUI(){
+  const c=corrections.length;
+  const el=document.getElementById('memCount'); if(el) el.textContent=c+' correction'+(c!==1?'s':'');
+  const tag=document.getElementById('memoryTag'); if(tag) tag.style.display=c>0?'block':'none';
+}
+function buildMemoryContext(){
+  if(!corrections.length) return '';
+  return '\n\nPAST REVIEWER CORRECTIONS (apply these patterns):\n'+corrections.slice(-20).map(c=>`- Field "${c.field}": ${c.note}`).join('\n');
+}
+function addCorrection(field,type,note,oldVal,newVal){
+  corrections.push({field,type,note,oldVal:oldVal||'',newVal:newVal||'',timestamp:new Date().toISOString()});
+  saveMemory();
+}
+
+// ═══════════════════════════════════════════════════════
+// FIELD DEFINITIONS
+// ═══════════════════════════════════════════════════════
+const ALL_COVERAGE_FIELDS = {
+  'Core Policy Review': `Named Insured, DBA / Trade Name, Mailing Address, Legal Entity Type, Prior Policy Number, Policy Number, Effective Date, Expiration Date, Policy Term, Carrier / Issuing Company, Broker / Agency, Business Description, Billing Method, Premium Summary by Coverage, Total Annual Premium, Terrorism Premium (Separate), Schedule of Forms and Endorsements, Date Stamp on Policy`,
+  'Locations / Premises': `Schedule of Locations, Premises Number, Building Number, Street Address, City / State / ZIP, Covered Locations Match Insured Operations, Location-Specific Endorsements, Location-Specific Protective Safeguards`,
+  'General Liability': `GL - Occurrence Form or Claims-Made Confirmation, GL - Each Occurrence Limit, GL - General Aggregate Limit, GL - Products-Completed Operations Aggregate, GL - Personal and Advertising Injury Limit, GL - Damage to Premises Rented to You, GL - Medical Expense Limit, GL - Deductible Type, GL - Deductible Amount, GL - Class Code(s), GL - Class Description(s), GL - Exposure Basis, GL - Rate and Premium by Class, GL - Audit Subject Indicator, GL - Designated Premises/Operations Review, GL - Additional Insured Wording, GL - Waiver of Subrogation Wording, GL - Primary/Noncontributory Wording, GL - Employment-Related Practices Exclusion, GL - Access/Disclosure of Confidential Information Exclusion, GL - Cyber Incident Exclusion, GL - PFAS Exclusion, GL - Asbestos / Silica / Lead Exclusions, GL - War / Nuclear / NBCR Exclusions, GL - Terrorism Disclosure/Forms`,
+  'Property': `PROP - Premises Schedule, PROP - Building / BPP Identification, PROP - Covered Property Description, PROP - Valuation Method, PROP - Limit of Insurance, PROP - Agreed Value, PROP - Automatic Increase, PROP - Seasonal Increase, PROP - Deductible, PROP - Waiting Period, PROP - Covered Causes of Loss, PROP - Accounts Receivable Limits, PROP - Business Income Limits / Period, PROP - Extra Expense, PROP - Dependent Property Income Coverage, PROP - Civil Authority, PROP - Computer and Funds Transfer Fraud, PROP - Electronic Data, PROP - Electronic Vandalism, PROP - Employee Dishonesty, PROP - Forgery or Alteration, PROP - Money and Securities Inside/Outside, PROP - Newly Acquired Property Limits and Days, PROP - Ordinance or Law Sublimits, PROP - Outdoor Property Limits, PROP - Off-Premises Property, PROP - Valuable Papers and Records, PROP - Utility Services, PROP - Water Backup, PROP - Protective Safeguards Requirements, PROP - Failure to Maintain Safeguards Exclusion, PROP - Terrorism Forms, PROP - PFAS / War / Nuclear Exclusions`,
+  'Workers Compensation': `WC - Named Insured, WC - Policy Period, WC - Covered State(s), WC - Other States Coverage, WC - Class Code(s), WC - Class Description(s), WC - Payroll / Remuneration, WC - Rate per Class, WC - Experience Modification Factor, WC - Employers Liability Limits, WC - Terrorism Premium, WC - Catastrophe Premium, WC - Policy Fee, WC - Audit Basis, WC - Officer Inclusion/Exclusion, WC - State Endorsements, WC - Ownership Change Reporting, WC - Audit Noncompliance Wording`,
+  'D&O / EPL': `DO - Claims-Made Confirmation, DO - Named Insured / Insured Entity, DO - Policy Period, DO - D&O Limit, DO - D&O Aggregate, DO - EPL Limit, DO - EPL Aggregate, DO - Retention / Deductible, DO - Defense Inside Limits, DO - Prior or Pending Litigation Date, DO - Retroactive Date, DO - Insured Persons Definition, DO - Wrongful Act Definition, DO - Claim Definition, DO - Consent to Settle, DO - Reporting Requirement, DO - Extended Reporting Period Option, DO - Biometric/Privacy Exclusion, DO - Labor Standards / Wage-Hour Wording, DO - PFAS / Cyber / Data Endorsements`,
+  'Auto': `AUTO - Policy Number, AUTO - Policy Period, AUTO - Named Insured, AUTO - Covered Auto Symbols, AUTO - Liability Limit, AUTO - Uninsured / Underinsured Motorists, AUTO - Medical Payments / PIP, AUTO - Hired Auto, AUTO - Non-Owned Auto, AUTO - Scheduled Auto List, AUTO - Vehicle Year, AUTO - Make, AUTO - Model, AUTO - VIN, AUTO - Garaging Location, AUTO - Physical Damage Coverage, AUTO - Comprehensive Deductible, AUTO - Collision Deductible, AUTO - Protective Safeguards if Applicable`,
+  'Crime and Fidelity': `CRIME - Declarations Attached, CRIME - Employee Dishonesty Limit, CRIME - Money and Securities Inside Premises, CRIME - Money and Securities Outside Premises, CRIME - Forgery / Alteration, CRIME - Computer and Funds Transfer Fraud, CRIME - Faithful Performance / Fidelity Wording, CRIME - Third-Party Coverage, CRIME - Deductible, CRIME - Discovery vs Loss Sustained, CRIME - Cancellation as to Employee, CRIME - Audit / Internal Control Conditions, CRIME - Client Property`,
+  'Crime Expanded': `CRIMEX - Social Engineering Coverage, CRIMEX - Fraudulent Instruction, CRIMEX - Invoice Manipulation, CRIMEX - Impersonation Fraud, CRIMEX - Broadened Computer Fraud Wording, CRIMEX - Funds Transfer Fraud Wording, CRIMEX - Voluntary Parting Exclusion, CRIMEX - Call-Back Verification Condition, CRIMEX - Sublimits, CRIMEX - Deductible, CRIMEX - Retroactive or Discovery Trigger, CRIMEX - Exclusions and Conditions`,
+  'Contractors Equipment': `EQUIP - Declarations Attached, EQUIP - Scheduled vs Blanket Basis, EQUIP - Equipment Item Number, EQUIP - Equipment Description, EQUIP - Year / Make / Model, EQUIP - Serial Number / VIN, EQUIP - Limit per Item, EQUIP - Valuation Basis, EQUIP - Deductible, EQUIP - Covered Causes of Loss, EQUIP - Rental Reimbursement, EQUIP - Leased / Borrowed Equipment, EQUIP - Employee Tools, EQUIP - Equipment in Transit, EQUIP - Unattended Theft Condition, EQUIP - Territory, EQUIP - Newly Acquired Equipment Provision`,
+  'Terrorism Coverage': `TERR - Terrorism Disclosure Form Attached, TERR - Premium Attributable to Terrorism, TERR - Certified Act Wording, TERR - Cap on Losses from Certified Acts, TERR - Acceptance/Rejection Language, TERR - Coverage Parts Terrorism Applies To, TERR - Separate Terrorism Premium by Policy, TERR - WC Terrorism/Cat Distinction, TERR - Umbrella Treatment of Terrorism, TERR - State-Specific Terrorism Notice`,
+  'Garage Dealer': `GARAGE - Named Insured / DBA, GARAGE - Policy Number, GARAGE - Effective / Expiration Dates, GARAGE - Surplus Lines Status, GARAGE - Broker / Producer, GARAGE - Form of Business, GARAGE - Garage Operations Description, GARAGE - Total Premium / Fees / Taxes, GARAGE - Policy Fee, GARAGE - Surplus Lines Tax, GARAGE - Stamping Fee, GARAGE - Flat vs Auditable Premium, GARAGE - Minimum Earned Premium, GARAGE - Garage Coverage Declarations, GARAGE - Auto Dealers Declarations, GARAGE - BI/PD Liability Limits, GARAGE - Dealer Plates / Demo Autos, GARAGE - Garagekeepers if Included, GARAGE - Damage to Rented Premises, GARAGE - False Pretense, GARAGE - Unaccompanied Prospective Buyer Exclusion, GARAGE - Repossession Operations Exclusion, GARAGE - Uninsured Motorists Endorsement, GARAGE - Terrorism Exclusion or Wording, GARAGE - Forms and Endorsements Listing`,
+  'Cross-Policy / General': `GAP - No Unintended Gap Between Policies, GAP - Fiduciary Liability Standalone Policy Needed, GAP - Cyber/Data Breach Coverage Adequacy, GAP - Package/BOP Policy for Remaining Gaps, GAP - Limits Adequate for Organization Size, GAP - New Operations or Subsidiaries Requiring Coverage, RD - WC Policy Renewal Date, RD - D&O/EPL Policy Renewal Date, RD - WC Annual Audit Due Date, RD - ERP Election Deadline, RD - Ownership Change Reporting Window, RD - Premium Payment Due Dates All Policies, AA - Named Insured Legal Name Correct on All Policies, AA - Mailing Address Current on All Policies, AA - All Endorsement Forms Physically Included, AA - FEIN Numbers Match Tax Records, AA - Claims Contact Information Accessible, AA - Carrier and Program Administrator Contacts on File`,
+
+  'Umbrella / Excess': `UMB - Policy Number, UMB - Named Insured, UMB - Policy Period, UMB - Carrier / Issuing Company, UMB - Follow-Form or Standalone Confirmation, UMB - Each Occurrence Limit, UMB - General Aggregate Limit, UMB - Products-Completed Operations Aggregate, UMB - Personal and Advertising Injury Limit, UMB - Retained Limit / Self-Insured Retention (SIR), UMB - Drop-Down Coverage Wording, UMB - Underlying Insurance Schedule, UMB - GL Underlying Limit, UMB - Auto Underlying Limit, UMB - WC / EL Underlying Limit, UMB - Other Underlying Policies Listed, UMB - Maintenance of Underlying Insurance Condition, UMB - Failure to Maintain Underlying Consequence, UMB - Defense Costs Inside or Outside Limits, UMB - Additional Insured Extension, UMB - Waiver of Subrogation Extension, UMB - War / Nuclear / NBCR Exclusions, UMB - Cyber / Data Exclusion, UMB - PFAS Exclusion, UMB - Terrorism Treatment, UMB - Prior or Pending Litigation Date, UMB - Claims-Made vs Occurrence Trigger, UMB - Premium, UMB - Schedule of Forms and Endorsements`,
+
+  'Cyber Liability': `CYBER - Policy Number, CYBER - Named Insured, CYBER - Policy Period, CYBER - Carrier, CYBER - Coverage Trigger (Claims-Made Confirmed), CYBER - Retroactive Date, CYBER - Prior or Pending Litigation Date, CYBER - Total Policy Limit, CYBER - Aggregate Limit, CYBER - Retention / Deductible, CYBER - First-Party Coverages Included, CYBER - Data Breach Response / Crisis Management Sublimit, CYBER - Notification Costs Sublimit, CYBER - Credit Monitoring Sublimit, CYBER - Ransomware / Cyber Extortion Sublimit, CYBER - Business Interruption / Income Loss Sublimit, CYBER - Dependent Business Interruption Sublimit, CYBER - Data Restoration / Recreation Sublimit, CYBER - System Failure Coverage (Non-Malicious), CYBER - Hardware Replacement Sublimit, CYBER - Third-Party Coverages Included, CYBER - Network Security Liability Limit, CYBER - Privacy Liability Limit, CYBER - Regulatory Defense and Penalties Sublimit, CYBER - PCI DSS Fines and Assessments Sublimit, CYBER - Media Liability / Content Wrongful Acts, CYBER - Bricking / Physical Damage Exclusion Review, CYBER - War / Nation-State Exclusion Wording, CYBER - Infrastructure Exclusion Wording, CYBER - Vendor / Cloud Provider Failure Coverage, CYBER - Social Engineering / Funds Transfer Fraud Sublimit, CYBER - Bodily Injury / Property Damage Exclusion Review, CYBER - Consent to Settle Provision, CYBER - Breach Coach / Incident Response Vendor Panel, CYBER - Reporting Requirement (Hours), CYBER - Extended Reporting Period Option, CYBER - Biometric Information Coverage, CYBER - CCPA / State Privacy Law Coverage, CYBER - Premium`,
+
+  'Professional Liability': `PL - Policy Number, PL - Named Insured / Firm Name, PL - Policy Period, PL - Carrier, PL - Coverage Trigger (Claims-Made Confirmed), PL - Retroactive Date, PL - Prior or Pending Litigation Date, PL - Each Claim Limit, PL - Annual Aggregate Limit, PL - Retention / Deductible per Claim, PL - Defense Costs Inside or Outside Limits, PL - Professional Services Description, PL - Insured Persons / Additional Insureds Definition, PL - Wrongful Act Definition, PL - Claim Definition, PL - Circumstance Reporting Right, PL - Reporting Requirement (Days), PL - Consent to Settle / Hammer Clause, PL - Extended Reporting Period Options and Cost, PL - ERP Election Deadline, PL - Subcontractor / Independent Contractor Coverage, PL - Joint Venture Coverage, PL - Intellectual Property Exclusion Review, PL - Bodily Injury Exclusion Review, PL - Intentional / Criminal Acts Exclusion, PL - Prior Works / Completed Services Coverage, PL - Regulatory / Disciplinary Proceedings Coverage, PL - Fee Disputes / Billing Disputes Exclusion, PL - Cyber / Data Breach Exclusion Review, PL - PFAS Exclusion Review, PL - State-Specific Endorsements, PL - Premium`,
+
+  'Inland Marine': `IM - Policy Number, IM - Named Insured, IM - Policy Period, IM - Carrier, IM - Coverage Part Type (Installation Floater / Contractors / Bailee / Motor Truck Cargo / Fine Arts / Other), IM - Scheduled Items List, IM - Blanket Limit vs Scheduled Limit, IM - Item Description, IM - Limit per Item, IM - Valuation Method (ACV / Replacement Cost / Agreed Value), IM - Deductible, IM - Covered Causes of Loss (Special / Broad / Basic), IM - Transportation / Transit Coverage, IM - Installation Floater - Project Description, IM - Installation Floater - Contract Value, IM - Installation Floater - Completion Date, IM - Installation Floater - Materials in Transit Limit, IM - Installation Floater - Materials at Job Site Limit, IM - Bailee Coverage - Customer Goods Limit, IM - Motor Truck Cargo - Per Load Limit, IM - Fine Arts - Agreed Value Confirmed, IM - Exhibition / Off-Premises Coverage, IM - Newly Acquired Property Provision, IM - Unattended Vehicle Theft Condition, IM - Territory, IM - Exclusions Review (War / Nuclear / Wear & Tear / Mechanical Breakdown), IM - Coinsurance Requirement, IM - Premium`,
+
+  'Equipment Breakdown': `EB - Policy Number, EB - Named Insured, EB - Policy Period, EB - Carrier, EB - Equipment Covered (Boilers / Pressure Vessels / Electrical / Mechanical / HVAC / Other), EB - Schedule of Equipment, EB - Object / Equipment Description, EB - Location of Equipment, EB - Limit of Liability per Accident, EB - Aggregate Limit, EB - Deductible per Accident, EB - Business Income / Extra Expense Sublimit, EB - Waiting Period (Business Income), EB - Spoilage Coverage Sublimit, EB - Data Restoration Sublimit, EB - Expediting Expenses Sublimit, EB - Consequential Damage Coverage, EB - Off-Premises Power / Utility Coverage, EB - Newly Acquired Equipment Provision, EB - Ordinance or Law Sublimit, EB - Valuation (Replacement Cost vs ACV), EB - Inspection Service Included, EB - Exclusions (Wear & Tear / Gradual Deterioration / Software / Cyber), EB - Coordination with Property Policy, EB - Premium`,
+
+  'Liquor Liability': `LIQ - Policy Number, LIQ - Named Insured / DBA, LIQ - Policy Period, LIQ - Carrier, LIQ - Coverage Type (Host Liquor vs Liquor Legal Liability), LIQ - Occurrence or Claims-Made Form, LIQ - Each Common Cause / Each Occurrence Limit, LIQ - General Aggregate Limit, LIQ - Deductible, LIQ - Business Operations Description (Bar / Restaurant / Caterer / Event), LIQ - Licensed Premises Address(es), LIQ - Serving Hours Covered, LIQ - BYOB Operations Review, LIQ - Assault and Battery Coverage or Exclusion, LIQ - Assault and Battery Sublimit (if covered), LIQ - Additional Insured Wording, LIQ - Waiver of Subrogation, LIQ - Dram Shop Liability Wording by State, LIQ - State Liquor Liability Statute Compliance, LIQ - Hired / Bartending Staff Coverage, LIQ - Training Warranty (TIPS / TiPS), LIQ - Exclusions (Intentional Acts / Minors / Illegal Sale), LIQ - Coordination with GL Policy, LIQ - Premium`,
+
+  'Employment Benefits': `EBL - Policy Number, EBL - Named Insured, EBL - Policy Period, EBL - Carrier, EBL - Coverage Trigger (Claims-Made Confirmed), EBL - Retroactive Date, EBL - Prior or Pending Litigation Date, EBL - Each Claim Limit, EBL - Annual Aggregate Limit, EBL - Retention / Deductible per Claim, EBL - Defense Inside or Outside Limits, EBL - Employee Benefits Programs Covered, EBL - Health / Dental / Vision Plans Listed, EBL - 401(k) / Retirement Plan Listed, EBL - COBRA Administration Coverage, EBL - HIPAA Privacy Errors Coverage, EBL - Wrongful Act Definition, EBL - Claimant Definition (Employee / Former Employee / Dependent), EBL - Reporting Requirement, EBL - Extended Reporting Period Option, EBL - Intentional Acts Exclusion, EBL - ERISA Criminal Penalty Exclusion, EBL - Bodily Injury / Property Damage Exclusion Review, EBL - Coordination with Fiduciary Liability Policy, EBL - Third-Party Administrator Included, EBL - Premium`,
+
+  'Builders Risk': `BR - Policy Number, BR - Named Insured (Owner / Contractor / Lender), BR - Policy Period (Project Start and Completion Date), BR - Carrier, BR - Project Description, BR - Project Location, BR - Type of Construction, BR - Contract Value / Completed Value, BR - Limit of Insurance, BR - Blanket vs Reported Basis, BR - Deductible, BR - Covered Causes of Loss (Special / Flood / Earthquake), BR - Flood Sublimit and Deductible, BR - Earthquake Sublimit and Deductible, BR - Wind / Named Storm Sublimit, BR - Testing Coverage, BR - Collapse Coverage, BR - Faulty Workmanship / Design Exclusion Review, BR - Materials in Transit Limit, BR - Materials at Temporary Storage Limit, BR - Scaffolding / Temporary Structures Coverage, BR - Existing Structure Coverage, BR - Soft Costs / Additional Expenses Sublimit, BR - Delay in Completion / Loss of Rents Sublimit, BR - Ordinance or Law Sublimit, BR - Debris Removal Sublimit, BR - Pollution Exclusion Review, BR - Theft of Materials, BR - Inland Marine vs Property Form, BR - Occupancy Clause (Trigger for Coverage End), BR - Extensions of Coverage for Substantial Completion, BR - Lender / Mortgagee Listed, BR - Additional Insureds (Owner / GC / Subcontractors), BR - Waiver of Subrogation, BR - Premium`
+};
+
+// ═══════════════════════════════════════════════════════
+// PROGRESS STEP UI
+// ═══════════════════════════════════════════════════════
+let _steps = [];
+let _elapsedTimer = null;
+let _elapsedStart = 0;
+
+function initSteps(stepDefs){
+  _steps = stepDefs.map(s=>({...s, state:'pending', startedAt:null, endedAt:null}));
+  const list = document.getElementById('stepsList');
+  if(!list) return;
+  list.innerHTML = _steps.map((s,i)=>`
+    <div class="step-item" id="stepItem_${i}">
+      <div class="step-dot pending" id="stepDot_${i}">${i+1}</div>
+      <div class="step-label pending" id="stepLabel_${i}">${s.label}</div>
+      <div class="step-time" id="stepTime_${i}"></div>
+    </div>`).join('');
+  setPct(0, _steps[0]?.label||'');
+}
+
+function setPct(pct, sub){
+  const fill = document.getElementById('pbarFill');
+  const num  = document.getElementById('pctNum');
+  const subEl= document.getElementById('progressSub');
+  if(fill) fill.style.width = pct+'%';
+  if(num)  num.textContent  = Math.round(pct)+'%';
+  if(subEl && sub) subEl.textContent = sub;
+}
+
+function stepStart(idx){
+  if(!_steps[idx]) return;
+  _steps[idx].state = 'active';
+  _steps[idx].startedAt = Date.now();
+  const dot   = document.getElementById(`stepDot_${idx}`);
+  const label = document.getElementById(`stepLabel_${idx}`);
+  if(dot)  { dot.className='step-dot active'; dot.textContent='▶'; }
+  if(label){ label.className='step-label active'; }
+  const totalPct = Math.round((idx / _steps.length) * 90);
+  setPct(totalPct, _steps[idx].label);
+}
+
+function stepDone(idx){
+  if(!_steps[idx]) return;
+  _steps[idx].state = 'done';
+  _steps[idx].endedAt = Date.now();
+  const elapsed = (((_steps[idx].endedAt - _steps[idx].startedAt)/1000)).toFixed(1);
+  const dot   = document.getElementById(`stepDot_${idx}`);
+  const label = document.getElementById(`stepLabel_${idx}`);
+  const time  = document.getElementById(`stepTime_${idx}`);
+  if(dot)  { dot.className='step-dot done'; dot.textContent='✓'; }
+  if(label){ label.className='step-label done'; }
+  if(time)  time.textContent = `${elapsed}s`;
+  const donePct = Math.round(((idx+1) / _steps.length) * 90);
+  setPct(donePct);
+}
+
+function startElapsedTimer(){
+  _elapsedStart = Date.now();
+  if(_elapsedTimer) clearInterval(_elapsedTimer);
+  _elapsedTimer = setInterval(()=>{
+    const s = Math.round((Date.now()-_elapsedStart)/1000);
+    const el = document.getElementById('elapsedBar');
+    if(el) el.textContent = `Elapsed: ${s}s`;
+  }, 1000);
+}
+function stopElapsedTimer(){
+  if(_elapsedTimer){ clearInterval(_elapsedTimer); _elapsedTimer=null; }
+}
+
+// ═══════════════════════════════════════════════════════
+// CORE API — 45s hard timeout, no AbortController
+// ═══════════════════════════════════════════════════════
+const CALL_TIMEOUT = 45000; // 45 seconds — if a call hasn't responded, it's stalled
+
+function apiCall(bodyObj){
+  const race = Promise.race([
+    fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body: JSON.stringify(bodyObj)
+    }),
+    new Promise((_,rej)=>setTimeout(()=>rej(new Error('API timeout (45s)')), CALL_TIMEOUT))
+  ]);
+  return race.then(async res=>{
+    if(!res.ok){ const e=await res.json().catch(()=>({})); throw new Error(e.error?.message||'HTTP '+res.status); }
+    return res.json();
+  });
+}
+
+function parseJSON(raw){
+  const clean = (raw||'').replace(/```json|```/g,'').trim();
+  try{ return JSON.parse(clean); }catch(_){}
+  const s = clean.indexOf('[');
+  if(s===-1) return [];
+  let str = clean.slice(s);
+  const last = str.lastIndexOf('}');
+  if(last===-1) return [];
+  str = str.slice(0,last+1)+']';
+  try{ return JSON.parse(str); }catch(_){ return []; }
+}
+
+// ═══════════════════════════════════════════════════════
+// PROMPTS — kept minimal to stay fast
+// ═══════════════════════════════════════════════════════
+function extractionPrompt(label){
+  return `Read this insurance PDF (${label}). Extract every data value you can find.
+Output as plain key: value lines — one per line. No JSON, no headers.
+Example:
+Named Insured: Acme Corp
+Policy Number: WC-12345
+Effective Date: 01/01/2025
+Employers Liability Limit: $500,000
+Be thorough. Include all limits, dates, premiums, class codes, forms, endorsements.`;
+}
+
+function comparePrompt(docLabels, docTexts, fieldBlock, memCtx){
+  const docs = docTexts.map((t,i)=>`### ${docLabels[i]}\n${t.slice(0,2500)}`).join('\n\n');
+  return `You are an insurance policy analyst. Compare the fields below across these documents.
+Return ONLY a JSON array — no markdown, no preamble.
+
+DOCUMENTS:
+${docs}
+
+FIELDS TO COMPARE:
+${fieldBlock}
+
+JSON format — one object per field:
+[{"field":"Field Name","section":"Coverage Name","policyValue":"value from doc 1 or Not found","compareValues":["doc 2 value"],"status":"MATCH|MISMATCH|MISSING_IN_POLICY|MISSING_IN_COMPARE|MISSING_IN_BOTH"}]
+
+Rules: policyValue = first document. compareValues = array with one entry per additional document.
+Use "Not found" when absent. Never null.${memCtx}`;
+}
+
+function formsPrompt(currentText, priorText, memCtx){
+  return `Compare the Schedule of Forms between these two policies.
+Return ONLY a JSON array — no markdown.
+
+CURRENT POLICY:
+${currentText.slice(0,3000)}
+
+PRIOR POLICY:
+${priorText.slice(0,3000)}
+
+[{"formNumber":"","edition":"","description":"","currentEdition":"","priorEdition":"","status":"MATCH|EDITION_CHANGED|NEW_IN_CURRENT|REMOVED_FROM_CURRENT"}]${memCtx}`;
+}
+
+// ═══════════════════════════════════════════════════════
+// MAIN COMPARISON — two-phase, sequential PDF reads,
+// parallel text-only comparisons, hard per-call timeout
+// ═══════════════════════════════════════════════════════
+async function runComparison(){
+  document.getElementById('errorBox').style.display='none';
+  document.getElementById('results').style.display='none';
+  document.getElementById('compareBtn').disabled=true;
+
+  const mode = getMode();
+  const loadedAcords = acordSlots.filter(s=>s.data);
+  const memCtx = buildMemoryContext();
+
+  const fieldCols = mode==='prior' ? ['Prior Term Policy']
+    : mode==='acord' ? loadedAcords.map((_,i)=>`ACORD ${i+1}`)
+    : ['Prior Term Policy',...loadedAcords.map((_,i)=>`ACORD ${i+1}`)];
+
+  // Build PDF list
+  const pdfs = [{src:{type:'document',source:{type:'base64',media_type:'application/pdf',data:policyData}}, label:'Current Policy'}];
+  if(mode==='prior'||mode==='full') pdfs.push({src:{type:'document',source:{type:'base64',media_type:'application/pdf',data:priorData}}, label:'Prior Policy'});
+  loadedAcords.forEach((s,i)=>pdfs.push({src:{type:'document',source:{type:'base64',media_type:'application/pdf',data:s.data}}, label:`ACORD ${i+1}`}));
+
+  // Build coverage list
+  detectedCoverages = [...new Set(['Core Policy Review','Locations / Premises',...selectedCoverages])];
+  if(customFields.length){
+    const bySection={};
+    customFields.forEach(f=>{if(!bySection[f.section])bySection[f.section]=[];bySection[f.section].push(f.field);});
+    Object.entries(bySection).forEach(([sec,flds])=>{
+      ALL_COVERAGE_FIELDS[sec] = (ALL_COVERAGE_FIELDS[sec]||'') + (ALL_COVERAGE_FIELDS[sec]?', ':'')+flds.join(', ');
+    });
+  }
+
+  // Build coverage batches for comparison (4 coverages each)
+  const BATCH = 4;
+  const covBatches = [];
+  for(let i=0;i<detectedCoverages.length;i+=BATCH)
+    covBatches.push(detectedCoverages.slice(i,i+BATCH));
+
+  const needsForms = mode==='prior'||mode==='full';
+
+  // ── Define all steps up-front so user sees the full plan ──
+  const stepDefs = [
+    ...pdfs.map(p=>({label:`Read: ${p.label}`})),
+    ...covBatches.map((b,i)=>({label:`Compare fields — batch ${i+1}/${covBatches.length}`})),
+    ...(needsForms ? [{label:'Compare forms schedule'}] : []),
+    {label:'Build results'}
+  ];
+
+  // Show loading panel and init steps
+  document.getElementById('loadingState').style.display='block';
+  document.getElementById('progressWrap').style.display='block';
+  initSteps(stepDefs);
+  startElapsedTimer();
+
+  let stepIdx = 0;
+
+  try{
+    // ══ PHASE 1: Extract each PDF sequentially (avoids network contention) ══
+    // Each call: 1 PDF + tiny prompt = small payload, fast response
+    const extractedTexts = [];
+
+    for(let i=0;i<pdfs.length;i++){
+      stepStart(stepIdx);
+      let text = '';
+      try{
+        const data = await apiCall({
+          model:'claude-haiku-4-5-20251001',  // fastest model for text extraction
+          max_tokens: 1500,
+          messages:[{role:'user',content:[
+            pdfs[i].src,
+            {type:'text',text:extractionPrompt(pdfs[i].label)}
+          ]}]
+        });
+        text = (data.content||[]).map(b=>b.text||'').join('').trim().slice(0,4000);
+      }catch(e){
+        text = `Extraction failed: ${e.message}`;
+        console.warn(`Extract ${pdfs[i].label}:`,e.message);
+      }
+      extractedTexts.push(text);
+      stepDone(stepIdx++);
+    }
+
+    // ══ PHASE 2: Compare fields using text only — all batches in parallel ══
+    // No PDFs sent. Payloads are tiny. All batches fire together.
+    const docLabels = pdfs.map(p=>p.label);
+    const allRows = [];
+    let batchDoneCount = 0;
+
+    const batchStartIdx = stepIdx;
+
+    // Mark all compare steps as "queued" visually
+    covBatches.forEach((_,bi)=> stepStart(batchStartIdx+bi));
+
+    const batchPromises = covBatches.map(async (batch, bi)=>{
+      const fieldBlock = batch
+        .map(cov=>{ const f=ALL_COVERAGE_FIELDS[cov]||''; return f?`## ${cov}\n${f}`:null; })
+        .filter(Boolean).join('\n\n');
+      if(!fieldBlock){ stepDone(batchStartIdx+bi); return []; }
+
+      try{
+        const data = await apiCall({
+          model:'claude-sonnet-4-6',
+          max_tokens: 3000,
+          messages:[{role:'user',content:[{type:'text',text:comparePrompt(docLabels,extractedTexts,fieldBlock,memCtx)}]}]
+        });
+        const raw = (data.content||[]).map(b=>b.text||'').join('');
+        stepDone(batchStartIdx+bi);
+        return parseJSON(raw)||[];
+      }catch(e){
+        console.warn(`Batch ${bi+1} failed:`,e.message);
+        stepDone(batchStartIdx+bi);
+        return [];
+      }
+    });
+
+    const batchResults = await Promise.all(batchPromises);
+    batchResults.forEach(r=>allRows.push(...r));
+    stepIdx = batchStartIdx + covBatches.length;
+
+    // ══ PHASE 3: Forms comparison (text only) ══
+    formsRows = [];
+    if(needsForms){
+      stepStart(stepIdx);
+      try{
+        const data = await apiCall({
+          model:'claude-sonnet-4-6',
+          max_tokens: 2000,
+          messages:[{role:'user',content:[{type:'text',text:formsPrompt(extractedTexts[0],extractedTexts[1],memCtx)}]}]
+        });
+        const raw = (data.content||[]).map(b=>b.text||'').join('');
+        formsRows = parseJSON(raw)||[];
+      }catch(e){ console.warn('Forms failed:',e.message); }
+      stepDone(stepIdx++);
+    }
+
+    // ══ Build results ══
+    stepStart(stepIdx);
+    const seen = new Set();
+    tableRows = [];
+    allRows.forEach(r=>{
+      if(!seen.has(r.field)){
+        seen.add(r.field);
+        tableRows.push({
+          field:r.field, section:r.section||'',
+          policyValue:r.policyValue||'Not found',
+          compareValues:Array.isArray(r.compareValues)?r.compareValues:[],
+          status:r.status||'MISSING_IN_BOTH',
+          approved:false, userAdded:false, corrections:{}, isExtra:false
+        });
+      }
+    });
+    stepDone(stepIdx);
+    setPct(100,'Complete!');
+    stopElapsedTimer();
+
+    renderTable(fieldCols);
+    renderFormsTable();
+    renderFeedbackLog();
+
+    document.getElementById('loadingState').style.display='none';
+    document.getElementById('results').style.display='block';
+    document.getElementById('progressWrap').style.display='none';
+    document.getElementById('compareBtn').disabled=false;
+    document.getElementById('hintText').textContent=
+      `Complete — ${detectedCoverages.length} coverage(s) · ${tableRows.length} fields${formsRows.length?' · '+formsRows.length+' forms':''}`;
+
+    const formsTab=document.getElementById('rtab-forms');
+    if(formsTab) formsTab.style.display=formsRows.length?'block':'none';
+    switchResultTab('fields');
+
+  }catch(err){
+    stopElapsedTimer();
+    document.getElementById('loadingState').style.display='none';
+    document.getElementById('progressWrap').style.display='none';
+    document.getElementById('compareBtn').disabled=false;
+    document.getElementById('hintText').textContent='Error — try again';
+    const eb=document.getElementById('errorBox');
+    eb.style.display='block';
+    eb.textContent='⚠ '+err.message;
+  }
+}
+
+function setProgress(pct, step){ setPct(pct, step); } // legacy shim
+
+// ═══════════════════════════════════════════════════════
+// JSON REPAIR
+// ═══════════════════════════════════════════════════════
+function repairAndParseJSON(raw){
+  try{return JSON.parse(raw);}catch(_){}
+  const start=raw.indexOf('['); if(start===-1) return null;
+  let str=raw.slice(start);
+  const lastClose=str.lastIndexOf('}'); if(lastClose===-1) return null;
+  str=str.slice(0,lastClose+1)+']';
+  try{return JSON.parse(str);}catch(_){}
+  const lastComma=str.lastIndexOf(','), lastBrace=str.lastIndexOf('{');
+  if(lastBrace>lastComma) str=str.slice(0,lastComma>0?lastComma:lastBrace)+']';
+  try{return JSON.parse(str);}catch(_){}
+  try{
+    const objs=[]; const re=/\{[^{}]*"field"\s*:\s*"[^"]*"[^{}]*\}/g; let m;
+    while((m=re.exec(raw))!==null){ try{objs.push(JSON.parse(m[0]));}catch(_){} }
+    return objs.length>0?objs:null;
+  }catch(_){return null;}
+}
+
+// ═══════════════════════════════════════════════════════
+// TABLE RENDERING
+// ═══════════════════════════════════════════════════════
+function renderTable(fieldCols){
+  const thead=document.getElementById('mainThead');
+  const hr=thead.querySelector('tr');
+  hr.innerHTML=`<th>Field</th><th>Current Policy</th>`+
+    fieldCols.map((c,i)=>`<th class="${i===0&&fieldCols[0]==='Prior Term Policy'?'prior-col':'acord-col'}">${esc(c)}</th>`).join('')+
+    `<th>Status</th><th>Actions</th>`;
+  renderRows(fieldCols.length);
+}
+
+function renderRows(colCount){
+  const tbody=document.getElementById('mainBody'); tbody.innerHTML='';
+  let matches=0,mismatches=0,missing=0,approved=0;
+  let lastSection=null;
+  const totalCols=colCount+4;
+
+  tableRows.forEach((row,ri)=>{
+    if(row.approved) approved++;
+    else if(row.status==='MATCH') matches++;
+    else if(['MISMATCH','PARTIAL'].includes(row.status)) mismatches++;
+    else missing++;
+
+    if(row.section&&row.section!==lastSection){
+      lastSection=row.section;
+      const isExtra=row.section==='Additional Findings';
+      const str=document.createElement('tr');
+      str.className=isExtra?'row-section section-extra':'row-section';
+      const color=isExtra?'var(--purple)':'var(--amber)';
+      const borderColor=isExtra?'rgba(167,139,250,0.3)':'var(--border2)';
+      const icon=isExtra?'✦ ':'§ ';
+      str.innerHTML=`<td colspan="${totalCols}" style="padding:8px 13px;font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.1em;text-transform:uppercase;color:${color};border-top:2px solid ${borderColor};">${icon}${esc(row.section)}${isExtra?' — fields found in documents beyond the standard checklist':''}</td>`;
+      tbody.appendChild(str);
+    }
+
+    const tr=document.createElement('tr');
+    if(row.approved) tr.className='row-approved';
+    else if(['MISMATCH','PARTIAL'].includes(row.status)) tr.className='row-mismatch';
+    else if(row.status!=='MATCH') tr.className='row-missing';
+    if(row.isExtra) tr.classList?.add('row-extra');
+
+    const extraDot=row.isExtra?'<span class="extra-dot" title="Additional finding — not in standard checklist"></span>':'';
+    const fieldCls=`field-name${row.userAdded?' user-added':''}${row.isExtra?' extra-finding':''}`;
+    let html=`<td class="${fieldCls}">${extraDot}${esc(row.field)}</td>`;
+
+    html+=buildValCell(ri,'policy',row.policyValue,row.status,row.corrections.policy);
+    (row.compareValues||[]).forEach((v,ai)=>{ html+=buildValCell(ri,`cv${ai}`,v,row.status,row.corrections[`cv${ai}`]); });
+    html+=`<td><div class="status-wrap" id="sw_${ri}">${buildBadge(row,ri)}<div class="status-dropdown" id="sd_${ri}">
+      <div class="status-opt" onclick="overrideStatus(${ri},'MATCH')"><span style="color:var(--green)">✓</span> MATCH</div>
+      <div class="status-opt" onclick="overrideStatus(${ri},'MISMATCH')"><span style="color:var(--red)">✗</span> MISMATCH</div>
+      <div class="status-opt" onclick="overrideStatus(${ri},'MISSING_IN_POLICY')"><span style="color:var(--yellow)">—</span> MISSING</div>
+    </div></div></td>`;
+    html+=`<td><div class="action-cell">
+      <button class="btn-approve ${row.approved?'approved':''}" onclick="toggleApprove(${ri})">${row.approved?'✔ Done':'Approve'}</button>
+      ${row.userAdded||row.isExtra?`<button class="btn-del-row" onclick="deleteRow(${ri})" title="Remove">✕</button>`:''}
+    </div></td>`;
+    tr.innerHTML=html; tbody.appendChild(tr);
+  });
+
+  document.getElementById('chipMatch').textContent=`✓ ${matches} Match`;
+  document.getElementById('chipMismatch').textContent=`✗ ${mismatches} Mismatch`;
+  document.getElementById('chipMissing').textContent=`— ${missing} Missing`;
+  document.getElementById('chipApproved').textContent=`✔ ${approved} Approved`;
+  const extraCount=tableRows.filter(r=>r.isExtra).length;
+  const chipExtra=document.getElementById('chipExtra');
+  if(chipExtra){ chipExtra.textContent=`✦ ${extraCount} Additional`; chipExtra.style.display=extraCount>0?'inline-flex':'none'; }
+  document.getElementById('rtab-fields-count').textContent=tableRows.length;
+}
+
+function buildValCell(ri,key,val,status,correction){
+  const dv=correction||val; const isCor=!!correction;
+  const isMiss=dv==='Not found'; const isMis=!isCor&&['MISMATCH','PARTIAL'].includes(status)&&!isMiss;
+  let cls='val-text'; if(isCor) cls+=' corrected'; else if(isMis) cls+=' mismatch'; else if(isMiss) cls+=' missing';
+  return `<td><div class="val-wrap" id="vw_${ri}_${key}"><span class="${cls}" id="vt_${ri}_${key}">${esc(dv)}</span>
+    <button class="edit-btn" onclick="startEdit(${ri},'${key}')" title="Correct">✏</button></div>
+    <div class="edit-wrap" id="ew_${ri}_${key}">
+      <input class="edit-input" id="ei_${ri}_${key}" value="${esc(correction||val)}"/>
+      <div class="edit-actions"><button class="btn-save-edit" onclick="saveEdit(${ri},'${key}')">Save</button>
+      <button class="btn-cancel-edit" onclick="cancelEdit(${ri},'${key}')">Cancel</button></div>
+    </div></td>`;
+}
+function buildBadge(row,ri){
+  if(row.approved) return `<span class="badge badge-approved" onclick="toggleStatusDrop(${ri})">✔ APPROVED</span>`;
+  const s=row.status;
+  if(s==='MATCH') return `<span class="badge badge-match" onclick="toggleStatusDrop(${ri})">✓ MATCH</span>`;
+  if(s==='MISMATCH') return `<span class="badge badge-mismatch" onclick="toggleStatusDrop(${ri})">✗ MISMATCH</span>`;
+  if(s==='PARTIAL') return `<span class="badge badge-partial" onclick="toggleStatusDrop(${ri})">⚡ PARTIAL</span>`;
+  return `<span class="badge badge-missing" onclick="toggleStatusDrop(${ri})">— MISSING</span>`;
+}
+function esc(str){return String(str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+// ═══════════════════════════════════════════════════════
+// FORMS TABLE
+// ═══════════════════════════════════════════════════════
+function renderFormsTable(){
+  const tbody=document.getElementById('formsBody'); if(!tbody) return;
+  tbody.innerHTML='';
+  const countEl=document.getElementById('rtab-forms-count'); if(countEl) countEl.textContent=formsRows.length;
+  formsRows.forEach(r=>{
+    const tr=document.createElement('tr');
+    const s=r.status;
+    tr.className=s==='MATCH'?'form-match':s==='EDITION_CHANGED'?'form-changed':s==='NEW_IN_CURRENT'?'form-new':'form-removed';
+    const badgeCls=s==='MATCH'?'form-badge-match':s==='EDITION_CHANGED'?'form-badge-changed':s==='NEW_IN_CURRENT'?'form-badge-new':'form-badge-removed';
+    const badgeLabel=s==='MATCH'?'✓ Match':s==='EDITION_CHANGED'?'✗ Edition Changed':s==='NEW_IN_CURRENT'?'+ New':'− Removed';
+    tr.innerHTML=`<td style="font-family:'DM Mono',monospace;font-size:10px;">${esc(r.formNumber||'')}</td>
+      <td style="font-family:'DM Mono',monospace;font-size:10px;">${esc(r.edition||'')}</td>
+      <td>${esc(r.description||'')}</td>
+      <td style="font-family:'DM Mono',monospace;font-size:10px;">${esc(r.currentEdition||'—')}</td>
+      <td style="font-family:'DM Mono',monospace;font-size:10px;">${esc(r.priorEdition||'—')}</td>
+      <td><span class="form-badge ${badgeCls}">${badgeLabel}</span></td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+// RESULT TABS
+// ═══════════════════════════════════════════════════════
+function switchResultTab(tab){
+  ['fields','forms'].forEach(t=>{
+    const btn=document.getElementById(`rtab-${t}`); if(btn) btn.classList.toggle('active',t===tab);
+    const pane=document.getElementById(`rpane-${t}`); if(pane) pane.style.display=t===tab?'block':'none';
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+// INLINE EDIT
+// ═══════════════════════════════════════════════════════
+function startEdit(ri,key){
+  const vw=document.getElementById(`vw_${ri}_${key}`); const ew=document.getElementById(`ew_${ri}_${key}`); const ei=document.getElementById(`ei_${ri}_${key}`);
+  if(vw) vw.classList.add('editing'); if(ew) ew.classList.add('active'); if(ei) ei.focus();
+}
+function cancelEdit(ri,key){
+  const vw=document.getElementById(`vw_${ri}_${key}`); const ew=document.getElementById(`ew_${ri}_${key}`);
+  if(vw) vw.classList.remove('editing'); if(ew) ew.classList.remove('active');
+}
+function saveEdit(ri,key){
+  const row=tableRows[ri]; if(!row) return;
+  const ei=document.getElementById(`ei_${ri}_${key}`); if(!ei) return;
+  const newVal=ei.value.trim();
+  const oldVal=key==='policy'?row.policyValue:(row.compareValues[parseInt(key.replace('cv',''))]||'Not found');
+  if(newVal&&newVal!==oldVal){
+    row.corrections[key]=newVal;
+    addCorrection(row.field,'correction',`AI said "${oldVal}" → reviewer corrected to "${newVal}" (${key==='policy'?'Policy':'Compare doc '+(parseInt(key.replace('cv',''))+1)})`,oldVal,newVal);
+  }
+  renderRows((tableRows[0]?.compareValues||[]).length); renderFeedbackLog();
+}
+
+// ═══════════════════════════════════════════════════════
+// STATUS OVERRIDE
+// ═══════════════════════════════════════════════════════
+function toggleStatusDrop(ri){
+  document.querySelectorAll('.status-dropdown.open').forEach(d=>{if(d.id!==`sd_${ri}`) d.classList.remove('open');});
+  const d=document.getElementById(`sd_${ri}`); if(d) d.classList.toggle('open');
+}
+document.addEventListener('click',e=>{ if(!e.target.closest('.status-wrap')) document.querySelectorAll('.status-dropdown.open').forEach(d=>d.classList.remove('open')); });
+function overrideStatus(ri,newStatus){
+  const row=tableRows[ri]; if(!row) return;
+  const old=row.status; row.status=newStatus;
+  const d=document.getElementById(`sd_${ri}`); if(d) d.classList.remove('open');
+  addCorrection(row.field,'override',`AI marked as "${old}" → reviewer changed to "${newStatus}"`,old,newStatus);
+  renderRows((tableRows[0]?.compareValues||[]).length); renderFeedbackLog();
+}
+function toggleApprove(ri){
+  const row=tableRows[ri]; if(!row) return;
+  row.approved=!row.approved;
+  if(row.approved) addCorrection(row.field,'approved','Reviewer approved this field as correct',null,null);
+  renderRows((tableRows[0]?.compareValues||[]).length); renderFeedbackLog();
+}
+function deleteRow(ri){ tableRows.splice(ri,1); renderRows((tableRows[0]?.compareValues||[]).length); }
+
+// ═══════════════════════════════════════════════════════
+// ADD ROW MODAL
+// ═══════════════════════════════════════════════════════
+function openAddRowModal(){
+  const mode=getMode(); const loadedAcords=acordSlots.filter(s=>s.data);
+  const inputs=document.getElementById('newAcordInputs'); inputs.innerHTML='';
+  if(mode==='prior'||mode==='full') inputs.innerHTML+=`<div class="form-row"><div class="form-lbl">Prior Term Policy Value</div><input class="form-input" id="newCv0" placeholder="Value from Prior Policy"/></div>`;
+  if(mode==='acord'||mode==='full') loadedAcords.forEach((_,i)=>{ inputs.innerHTML+=`<div class="form-row"><div class="form-lbl">ACORD ${i+1} Value</div><input class="form-input" id="newCv${mode==='full'?i+1:i}" placeholder="Value from ACORD ${i+1}"/></div>`; });
+  document.getElementById('addRowModal').classList.add('open');
+  document.getElementById('newFieldName').focus();
+}
+function closeAddRowModal(){ document.getElementById('addRowModal').classList.remove('open'); }
+function saveNewRow(){
+  const field=document.getElementById('newFieldName').value.trim(); if(!field){alert('Enter field name.');return;}
+  const pVal=document.getElementById('newFieldPolicy').value.trim()||'Not found';
+  const cvCount=(tableRows[0]?.compareValues||[]).length;
+  const cvs=Array.from({length:cvCount},(_,i)=>{ const el=document.getElementById(`newCv${i}`); return el?el.value.trim()||'Not found':'Not found'; });
+  tableRows.push({field,section:'',policyValue:pVal,compareValues:cvs,status:'MISSING_IN_BOTH',approved:false,userAdded:true,corrections:{}});
+  addCorrection(field,'added',`Field "${field}" manually added by reviewer`,null,pVal);
+  closeAddRowModal(); renderRows(cvCount); renderFeedbackLog();
+}
+
+// ═══════════════════════════════════════════════════════
+// FEEDBACK LOG
+// ═══════════════════════════════════════════════════════
+function renderFeedbackLog(){
+  const list=document.getElementById('feedbackList'); if(!list) return;
+  if(!corrections.length){ list.innerHTML='<div style="padding:16px;text-align:center;color:var(--text-faint);font-size:12px;">No corrections yet. Edit cells above to train the AI.</div>'; return; }
+  const tm={correction:{cls:'fbt-correction',lbl:'CORRECTED'},override:{cls:'fbt-override',lbl:'OVERRIDDEN'},approved:{cls:'fbt-approved',lbl:'APPROVED'},added:{cls:'fbt-added',lbl:'ADDED'}};
+  list.innerHTML=[...corrections].reverse().slice(0,50).map(c=>{
+    const t=tm[c.type]||{cls:'fbt-correction',lbl:c.type.toUpperCase()};
+    const d=new Date(c.timestamp).toLocaleDateString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+    return `<div class="fb-item"><span class="fb-field">${esc(c.field)}</span><span class="fb-old">${esc(c.oldVal||'—')}</span><span class="fb-new">${esc(c.newVal||'—')}</span><span class="fb-type ${t.cls}">${t.lbl}</span><span class="fb-date">${d}</span></div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════
+// DOWNLOADS
+// ═══════════════════════════════════════════════════════
+function downloadChecklist(){
+  const date=new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
+  const mismatches=tableRows.filter(r=>r.status==='MISMATCH'&&!r.approved);
+  const missing=tableRows.filter(r=>['MISSING_IN_POLICY','MISSING_IN_COMPARE','MISSING_IN_BOTH'].includes(r.status)&&!r.approved);
+  const allIssues=[...mismatches,...missing];
+  const insuredRow=tableRows.find(r=>r.field.toLowerCase().includes('insured name')||r.field.toLowerCase().includes('named insured'));
+  const insuredName=insuredRow?(insuredRow.corrections.policy||insuredRow.policyValue):'';
+  const policyNumRow=tableRows.find(r=>r.field.toLowerCase().includes('policy number'));
+  const policyNum=policyNumRow?(policyNumRow.corrections.policy||policyNumRow.policyValue):'';
+  const carrierRow=tableRows.find(r=>r.field.toLowerCase().includes('carrier'));
+  const carrier=carrierRow?(carrierRow.corrections.policy||carrierRow.policyValue):'';
+  const formsIssues=formsRows.filter(r=>r.status!=='MATCH');
+  let discrepancyRows='';
+  allIssues.slice(0,10).forEach((r,i)=>{
+    const pVal=r.corrections.policy||r.policyValue;
+    const cVal=(r.compareValues||[]).map((v,ci)=>{ const corr=r.corrections[`cv${ci}`]; return corr||v; }).join(' / ');
+    discrepancyRows+=`<tr><td style="padding:8px 12px;border:1px solid #d1d5db;font-weight:600;background:#f9fafb;">${i+1}. ${r.field} discrepancy:</td><td style="padding:8px 12px;border:1px solid #d1d5db;"></td></tr>
+    <tr><td style="padding:8px 12px;border:1px solid #d1d5db;"><strong>In Policy:</strong> ${pVal||'Not found'}</td><td style="padding:8px 12px;border:1px solid #d1d5db;"><strong>In Compare Doc:</strong> ${cVal||'Not found'}</td></tr>`;
+  });
+  let formsRows_html='';
+  if(formsIssues.length){
+    formsIssues.forEach((r)=>{
+      formsRows_html+=`<tr><td style="padding:6px 10px;border:1px solid #d1d5db;"><strong>${r.status==='EDITION_CHANGED'?'Edition Change':r.status==='NEW_IN_CURRENT'?'New Form':'Removed Form'}:</strong> ${r.formNumber} — ${r.description}</td><td style="padding:6px 10px;border:1px solid #d1d5db;">Current: ${r.currentEdition||'—'} / Prior: ${r.priorEdition||'—'}</td></tr>`;
+    });
+  }
+  const matchCount=tableRows.filter(r=>r.status==='MATCH').length;
+  const html=`<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>Policy Checklist</title>
+<style>body{font-family:Arial,sans-serif;margin:0;padding:32px;font-size:13px;color:#111;}
+.hdr{border-bottom:3px solid #0d1b2a;padding-bottom:12px;margin-bottom:20px;}.hdr h1{font-size:18px;font-weight:700;color:#0d1b2a;margin:0 0 2px;}.hdr p{font-size:11px;color:#6b7280;margin:0;}
+.meta-table{width:100%;border-collapse:collapse;margin-bottom:18px;}.meta-table td{padding:7px 10px;border:1px solid #d1d5db;font-size:12px;}.meta-table .lbl{background:#f3f4f6;font-weight:600;width:35%;}
+.section-hdr{background:#0d1b2a;color:#fff;padding:7px 12px;font-weight:700;font-size:12px;margin:16px 0 0;}
+.check-table{width:100%;border-collapse:collapse;margin-bottom:4px;}.check-table td{padding:7px 10px;border:1px solid #e5e7eb;font-size:12px;}.check-table tr:nth-child(even) td{background:#f9fafb;}
+.status-ok{color:#166534;font-weight:700;}.status-bad{color:#991b1b;font-weight:700;}.status-miss{color:#92400e;font-weight:700;}
+.disc-table{width:100%;border-collapse:collapse;margin-bottom:16px;}
+.summary-chips{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;}.sc{padding:6px 12px;border-radius:4px;font-size:11px;font-weight:700;}
+.sc-g{background:#dcfce7;color:#166534;}.sc-r{background:#fee2e2;color:#991b1b;}.sc-y{background:#fef3c7;color:#92400e;}
+.footer{margin-top:28px;padding-top:14px;border-top:1px solid #e5e7eb;}
+.sig-table{width:100%;border-collapse:collapse;}.sig-table td{padding:6px 10px;border:1px solid #e5e7eb;font-size:11px;width:25%;}
+</style></head><body>
+<div class="hdr"><h1>Policy Checklist — ${esc(insuredName)}</h1><p>Generated ${date} | Sky Source / Watauga Insurance | For Internal Use Only</p></div>
+<table class="meta-table">
+  <tr><td class="lbl">Date Checked:</td><td>${date}</td><td class="lbl">Checked by:</td><td></td></tr>
+  <tr><td class="lbl">Name of Account:</td><td>${esc(insuredName)}</td><td class="lbl">Policy Number:</td><td>${esc(policyNum)}</td></tr>
+  <tr><td class="lbl">Policy Type:</td><td>${esc(detectedCoverages.join(', '))}</td><td class="lbl">Carrier Name:</td><td>${esc(carrier)}</td></tr>
+</table>
+<div class="summary-chips">
+  <div class="sc sc-g">✓ ${matchCount} Matching Fields</div>
+  <div class="sc sc-r">✗ ${mismatches.length} Mismatches</div>
+  <div class="sc sc-y">— ${missing.length} Missing</div>
+  ${formsIssues.length?`<div class="sc sc-r">📑 ${formsIssues.length} Form Issues</div>`:''}
+</div>
+<div class="section-hdr">POLICY REVIEW CHECKLIST</div>
+<table class="check-table">
+  <tr><td style="width:50%;font-weight:600;">Field</td><td style="font-weight:600;">Policy Value</td><td style="font-weight:600;">Status</td></tr>
+  ${tableRows.map(r=>{const pv=r.corrections.policy||r.policyValue;const stClass=r.status==='MATCH'?'status-ok':['MISMATCH','PARTIAL'].includes(r.status)?'status-bad':'status-miss';const stLabel=r.approved?'✔ Approved':r.status==='MATCH'?'✓ Match':['MISMATCH','PARTIAL'].includes(r.status)?'✗ Mismatch':'— Missing';return `<tr><td>${esc(r.field)}</td><td>${esc(pv)}</td><td class="${stClass}">${stLabel}</td></tr>`;}).join('')}
+</table>
+${allIssues.length?`<div class="section-hdr">NOTED DISCREPANCIES AND ACTION TAKEN</div><table class="disc-table">${discrepancyRows}</table>`:''}
+${formsIssues.length?`<div class="section-hdr">FORMS — VERIFICATION & DISCREPANCIES</div><table class="disc-table" style="margin-bottom:8px;"><tr><td style="padding:6px 10px;border:1px solid #d1d5db;font-weight:600;background:#f9fafb;">Form Number</td><td style="padding:6px 10px;border:1px solid #d1d5db;font-weight:600;background:#f9fafb;">Description</td><td style="padding:6px 10px;border:1px solid #d1d5db;font-weight:600;background:#f9fafb;">Current Edition</td><td style="padding:6px 10px;border:1px solid #d1d5db;font-weight:600;background:#f9fafb;">Prior Edition</td><td style="padding:6px 10px;border:1px solid #d1d5db;font-weight:600;background:#f9fafb;">Status</td></tr>${formsIssues.map(r=>`<tr><td style="padding:6px 10px;border:1px solid #d1d5db;font-family:monospace;font-size:11px;">${esc(r.formNumber||'')}</td><td style="padding:6px 10px;border:1px solid #d1d5db;">${esc(r.description||'')}</td><td style="padding:6px 10px;border:1px solid #d1d5db;font-family:monospace;font-size:11px;">${esc(r.currentEdition||'—')}</td><td style="padding:6px 10px;border:1px solid #d1d5db;font-family:monospace;font-size:11px;">${esc(r.priorEdition||'—')}</td><td style="padding:6px 10px;border:1px solid #d1d5db;font-weight:700;color:${r.status==='EDITION_CHANGED'?'#991b1b':r.status==='NEW_IN_CURRENT'?'#1e40af':'#92400e'};">${r.status.replace(/_/g,' ')}</td></tr>`).join('')}</table>`:''}
+<div class="footer"><table class="sig-table"><tr><td><strong>Account Manager Signature:</strong></td><td></td><td><strong>Date:</strong></td><td></td></tr><tr style="height:30px;"><td></td><td></td><td></td><td></td></tr><tr><td><strong>Account Executive Signature:</strong></td><td></td><td><strong>Date:</strong></td><td></td></tr><tr style="height:30px;"><td></td><td></td><td></td><td></td></tr></table>
+<p style="font-size:10px;color:#9ca3af;margin-top:12px;">Sky Source · Watauga Insurance · Policy Checklist · For Internal Use Only</p></div>
+</body></html>`;
+  dl(html,`Policy_Checklist_${insuredName.replace(/\s/g,'_')||'Review'}_${today()}.html`,'text/html');
+}
+
+function downloadCSV(){
+  const colCount=(tableRows[0]?.compareValues||[]).length;
+  const hdr=`Field,Section,Policy Value,${Array.from({length:colCount},(_,i)=>`Compare ${i+1}`).join(',')},Status,Approved\n`;
+  const rows=tableRows.map(r=>{
+    const pv=`"${(r.corrections.policy||r.policyValue).replace(/"/g,'""')}"`;
+    const cvs=(r.compareValues||[]).map((v,i)=>`"${(r.corrections[`cv${i}`]||v).replace(/"/g,'""')}"`).join(',');
+    return `"${r.field}","${r.section}",${pv},${cvs},"${r.status}","${r.approved?'Yes':'No'}"`;
+  }).join('\n');
+  dl(hdr+rows,`Policy_Review_${today()}.csv`,'text/csv');
+}
+
+function downloadReport(){
+  const date=new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
+  const matches=tableRows.filter(r=>r.status==='MATCH'&&!r.approved).length;
+  const mismatches=tableRows.filter(r=>['MISMATCH','PARTIAL'].includes(r.status)&&!r.approved).length;
+  const missing=tableRows.filter(r=>!['MATCH','MISMATCH','PARTIAL'].includes(r.status)&&!r.approved).length;
+  const approved=tableRows.filter(r=>r.approved).length;
+  const colCount=(tableRows[0]?.compareValues||[]).length;
+  const colHeaders='<th>Field</th><th>Policy</th>'+Array.from({length:colCount},(_,i)=>`<th>Compare ${i+1}</th>`).join('')+'<th>Status</th><th>Approved</th>';
+  const rows=tableRows.map(r=>{
+    const bg=r.approved?'#f5f3ff':r.status==='MATCH'?'#f0fdf4':['MISMATCH','PARTIAL'].includes(r.status)?'#fef2f2':'#fffbeb';
+    const pv=r.corrections.policy||r.policyValue;
+    const cvs=(r.compareValues||[]).map((v,i)=>r.corrections[`cv${i}`]||v).join('</td><td>');
+    const sc=r.approved?'#5b21b6':r.status==='MATCH'?'#166534':['MISMATCH','PARTIAL'].includes(r.status)?'#991b1b':'#92400e';
+    const sb=r.approved?'#ede9fe':r.status==='MATCH'?'#dcfce7':['MISMATCH','PARTIAL'].includes(r.status)?'#fee2e2':'#fef3c7';
+    const sl=r.approved?'APPROVED':r.status;
+    return `<tr style="background:${bg}"><td style="font-family:monospace;font-size:11px;font-weight:600">${esc(r.field)}</td><td>${esc(pv)}</td><td>${esc(cvs)}</td><td><span style="font-size:10px;font-weight:700;padding:2px 6px;border-radius:3px;background:${sb};color:${sc}">${sl}</span></td><td style="text-align:center">${r.approved?'✔':''}</td></tr>`;
+  }).join('');
+  const html=`<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>Policy Report ${date}</title>
+<style>body{font-family:Arial,sans-serif;margin:0;padding:36px;background:#f9fafb;}
+.hdr{background:#0d1b2a;color:#fff;padding:18px 24px;border-radius:8px;margin-bottom:20px;}.hdr h1{font-size:17px;margin:0 0 3px;}.hdr p{font-size:11px;color:#8ba3b8;margin:0;}
+.chips{display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap;}.chip{font-size:11px;font-weight:700;padding:5px 12px;border-radius:4px;}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:8px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.1);}
+th{background:#f3f4f6;padding:8px 12px;text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:#6b7280;border-bottom:1px solid #e5e7eb;}
+td{padding:8px 12px;font-size:12px;border-bottom:1px solid #e5e7eb;}tr:last-child td{border:none;}
+.footer{margin-top:18px;font-size:10px;color:#9ca3af;text-align:center;}
+</style></head><body>
+<div class="hdr"><h1>Policy Review Report</h1><p>Generated ${date} · Sky Source / Watauga Insurance</p></div>
+<div class="chips">
+  <div class="chip" style="background:#dcfce7;color:#166534">✓ ${matches} Match</div>
+  <div class="chip" style="background:#fee2e2;color:#991b1b">✗ ${mismatches} Mismatch</div>
+  <div class="chip" style="background:#fef3c7;color:#92400e">— ${missing} Missing</div>
+  <div class="chip" style="background:#ede9fe;color:#5b21b6">✔ ${approved} Approved</div>
+</div>
+<table><thead><tr>${colHeaders}</tr></thead><tbody>${rows}</tbody></table>
+<div class="footer">Sky Source · Watauga Insurance · For Internal Use Only</div>
+</body></html>`;
+  dl(html,`Policy_Report_${today()}.html`,'text/html');
+}
+
+function today(){ return new Date().toISOString().split('T')[0]; }
+function dl(content,filename,type){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([content],{type})); a.download=filename; a.click(); }
+
+// ═══════════════════════════════════════════════════════
+// CUSTOM FIELDS / FIELD MANAGER
+// ═══════════════════════════════════════════════════════
+function loadCustomFields(){ try{customFields=JSON.parse(localStorage.getItem(CUSTOM_FIELDS_KEY)||'[]');}catch{customFields=[];} updateCFCount(); }
+function saveCustomFields(){ localStorage.setItem(CUSTOM_FIELDS_KEY,JSON.stringify(customFields)); updateCFCount(); }
+function updateCFCount(){ const el=document.getElementById('customFieldCount'); if(el) el.textContent=customFields.length; }
+function getAllSections(){ const cs=[...new Set(customFields.map(f=>f.section))]; const all=[...BUILTIN_SECTIONS]; cs.forEach(s=>{if(!all.includes(s)) all.push(s);}); return all; }
+
+const BUILTIN_FIELDS={
+  '1.1 Policy Identification':['WC - Policy Number','WC - Prior Policy Number','WC - Named Insured Legal Name','WC - FEIN','WC - Mailing Address','WC - Entity Type','WC - Insurance Carrier Name','WC - NCCI Number','WC - Program Administrator Details','WC - Policy Effective Date','WC - Policy Expiration Date','WC - Date Policy Produced','WC - TPA for Claims','WC - TPA Claims Phone & Email','WC - Intrastate Risk ID Number'],
+  '1.2 Coverage & Limits':['WC - States Covered (Item 3.A)','WC - Other States Insurance (Item 3.C)','WC - EL Limit Bodily Injury by Accident (per accident)','WC - EL Limit Bodily Injury by Disease (policy limit)','WC - EL Limit Bodily Injury by Disease (per employee)','WC - Officers/Sole Proprietors/Partners Coverage Election or Exclusion','WC - Officer Names and States on Coverage Endorsement'],
+  '1.3 Premium & Rating':['WC - Total Unmodified Base Premium','WC - Experience Modification Factor (EMF)','WC - EMF Status','WC - Dollar Credit or Debit from EMF','WC - Total Modified Standard Premium','WC - Expense Constant','WC - Terrorism Surcharge Rate','WC - Terrorism Surcharge Premium Amount','WC - Catastrophe Surcharge Rate','WC - Catastrophe Surcharge Premium Amount','WC - Policy Fee','WC - Total Estimated Standard Annual Premium','WC - Minimum Premium','WC - Deposit Premium','WC - Premium Adjustment Period'],
+  '1.4 Classification of Operations':['WC - Location Addresses','WC - Number of Employees per Location','WC - NAICS Codes per Location','WC - Class Code Descriptions','WC - Estimated Annual Remuneration per Class Code','WC - IF ANY Codes Confirmed','WC - New Operations Since Last Term','WC - Discontinued Operations','WC - Subcontractor Usage and COIs','WC - Total Estimated Payroll'],
+  '1.5 Endorsements':['WC - All Schedule of Forms Endorsements Present','WC - 90-Day Ownership Change Reporting Endorsement','WC - Part Five Premium Amendatory Endorsement Audit Due Date','WC - Catastrophe (Other Than Terrorism) Endorsement','WC - Terrorism Risk Insurance Program Reauthorization Act Endorsement','WC - Audit Noncompliance Charge Endorsement Maximum Multiplier','WC - Experience Rating Modification Factor Revision Endorsement','WC - State-Specific Endorsements'],
+  '1.6 Policy Conditions & Claims':['WC - Injury Reporting Procedure','WC - Claims TPA Contact','WC - Accident Report Form Available','WC - Medical Billing Address on File','WC - Records Retention Requirement (3 years)','WC - Audit Cooperation Obligations','WC - Cancellation Notice Period','WC - Policy Mailing Address Current','WC - 90-Day Ownership Change Reporting Calendared','WC - Other States 30-Day Notification Process','WC - Premium Payment Portal Set Up'],
+  '2.1 Policy Identification':['DO - Policy Number','DO - Prior Policy Number','DO - Named Insured Legal Name','DO - Principal Address','DO - Business/Organization Description','DO - Insurance Carrier Name and Address','DO - Agent Name and Code','DO - Broker Name','DO - Policy Effective Date','DO - Policy Expiration Date','DO - Policy Type (Claims-Made Confirmed)','DO - Total Policy Premium'],
+  '2.2 Directors & Officers (D&O) Coverage':['DO - D&O Coverage Part Active','DO - Limit of Liability Each Claim','DO - Limit of Liability In the Aggregate','DO - Retention per Claim','DO - D&O Premium','DO - Retroactive Date','DO - Prior or Pending Litigation Date','DO - Dedicated Limit for Individual Insured Non-Indemnified','DO - Individual Insured Indemnified Coverage Agreement','DO - Organization Coverage Insuring Agreement','DO - Lifetime Occurrence Reporting Provision','DO - Outside Directorship Provision (Excess Basis)','DO - Timely Notice and Resolution Incentive Terms','DO - Order of Payments Priority'],
+  '2.3 Employment Practices Liability (EPL) Coverage':['EPL - EPL Coverage Part Active','EPL - Limit of Liability Each Claim','EPL - Limit of Liability In the Aggregate','EPL - Retention per Claim','EPL - EPL Premium','EPL - Retroactive Date','EPL - Prior or Pending Litigation Date','EPL - Wrongful Employment Act Coverage Scope','EPL - Third Party Liability Coverage','EPL - Fair Labor Standards Act Endorsement Sublimit','EPL - Lifetime Occurrence Reporting Provision'],
+  '2.4 Fiduciary Liability':['FID - Fiduciary Liability Coverage Status','FID - Standalone Fiduciary Policy Need Assessed','FID - Benefit Plan Obligations Reviewed'],
+  '2.5 Data & Security+ Endorsement':['DS - Data Breach Expense Sublimit','DS - Identity Theft Expense Sublimit','DS - Workplace Violence Act Expense Sublimit','DS - Kidnapping Expense Sublimit','DS - Maximum Aggregate Across All Four Coverages','DS - No Retentions Apply Confirmed','DS - Data Breach Reporting Timeline (60 days)','DS - Carrier Preferred Vendor Requirement','DS - eRiskHub Portal Access Registered'],
+  '2.6 Key Exclusions':['EXC - Conduct Exclusion','EXC - Insured vs Insured Exclusion and Exceptions','EXC - Prior Notice Exclusion','EXC - Prior or Pending Litigation Exclusion','EXC - Professional Services Exclusion Scope','EXC - Pollution Exclusion Definition','EXC - Biometric Information Exclusion','EXC - PFAS Exclusion','EXC - Employee Benefits / ERISA Exclusion','EXC - Wage and Hour Exclusion (FLSA via Endorsement)','EXC - Bodily Injury / Property Damage Exclusion and EPL Exceptions'],
+  '2.7 Policy Conditions & Claims':['PC - Claims-Made Coverage Confirmed','PC - Defense Within Limits (Costs Erode Limit)','PC - Written Notice of Claim Responsible Person','PC - Claim Reporting Contact (24/7 Hotline)','PC - Circumstance Reporting Right','PC - Extended Reporting Period Options (12/24/36 Month Cost)','PC - ERP Election Deadline (60 days from expiration)','PC - Consent to Settle Provision','PC - Cooperation Obligations','PC - State-Specific Amendatory Endorsements Reviewed','PC - EPL Helpline Communicated to HR','PC - Carrier Business Resource Center Communicated'],
+  '3.1 Coverage Gap Analysis':['GA - No Unintended Gap WC and D&O/EPL','GA - Fiduciary Liability Standalone Policy Needed','GA - Cyber/Data Breach Coverage Adequacy vs Sublimit','GA - Package/BOP Policy for Remaining Gaps','GA - D&O Limits Adequate for Organization Size','GA - EPL Limits Adequate for Employee Count','GA - New Operations or Subsidiaries Requiring Coverage'],
+  '3.2 Key Renewal Dates & Deadlines':['RD - WC Policy Renewal Date','RD - D&O/EPL Policy Renewal Date','RD - WC Annual Audit Due Date','RD - D&O/EPL ERP Election Deadline','RD - WC 90-Day Ownership Change Reporting Window','RD - D&O 60-Day Entity Change Notification Window','RD - Premium Payment Due Dates All Policies'],
+  '3.3 Administrative Accuracy':['AA - Named Insured Legal Name Correct on All Policies','AA - Mailing Address Current on All Policies','AA - All Endorsement Forms Physically Included','AA - FEIN Numbers Match Tax Records','AA - Employee Count on WC Matches Current Headcount','AA - Claims Contact Information Accessible','AA - Carrier and Program Administrator Contacts on File','AA - Premium Finance Contact Current','AA - Risk Management Portal Access Active'],
+  'Umbrella / Excess':['UMB - Policy Number','UMB - Named Insured','UMB - Policy Period','UMB - Carrier / Issuing Company','UMB - Follow-Form or Standalone Confirmation','UMB - Each Occurrence Limit','UMB - General Aggregate Limit','UMB - Products-Completed Operations Aggregate','UMB - Personal and Advertising Injury Limit','UMB - Retained Limit / SIR','UMB - Drop-Down Coverage Wording','UMB - Underlying Insurance Schedule','UMB - GL Underlying Limit','UMB - Auto Underlying Limit','UMB - WC / EL Underlying Limit','UMB - Other Underlying Policies Listed','UMB - Maintenance of Underlying Insurance Condition','UMB - Failure to Maintain Underlying Consequence','UMB - Defense Costs Inside or Outside Limits','UMB - Additional Insured Extension','UMB - Waiver of Subrogation Extension','UMB - War / Nuclear / NBCR Exclusions','UMB - Cyber / Data Exclusion','UMB - PFAS Exclusion','UMB - Terrorism Treatment','UMB - Prior or Pending Litigation Date','UMB - Claims-Made vs Occurrence Trigger','UMB - Premium','UMB - Schedule of Forms and Endorsements'],
+  'Cyber Liability':['CYBER - Policy Number','CYBER - Named Insured','CYBER - Policy Period','CYBER - Carrier','CYBER - Coverage Trigger (Claims-Made Confirmed)','CYBER - Retroactive Date','CYBER - Prior or Pending Litigation Date','CYBER - Total Policy Limit','CYBER - Aggregate Limit','CYBER - Retention / Deductible','CYBER - First-Party Coverages Included','CYBER - Data Breach Response / Crisis Management Sublimit','CYBER - Notification Costs Sublimit','CYBER - Ransomware / Cyber Extortion Sublimit','CYBER - Business Interruption / Income Loss Sublimit','CYBER - Dependent Business Interruption Sublimit','CYBER - Data Restoration Sublimit','CYBER - System Failure Coverage (Non-Malicious)','CYBER - Third-Party Coverages Included','CYBER - Network Security Liability Limit','CYBER - Privacy Liability Limit','CYBER - Regulatory Defense and Penalties Sublimit','CYBER - PCI DSS Fines and Assessments Sublimit','CYBER - Social Engineering / Funds Transfer Fraud Sublimit','CYBER - War / Nation-State Exclusion Wording','CYBER - Vendor / Cloud Provider Failure Coverage','CYBER - Consent to Settle Provision','CYBER - Breach Coach / Incident Response Vendor Panel','CYBER - Reporting Requirement (Hours)','CYBER - Extended Reporting Period Option','CYBER - Biometric Information Coverage','CYBER - CCPA / State Privacy Law Coverage','CYBER - Premium'],
+  'Professional Liability':['PL - Policy Number','PL - Named Insured / Firm Name','PL - Policy Period','PL - Carrier','PL - Coverage Trigger (Claims-Made Confirmed)','PL - Retroactive Date','PL - Prior or Pending Litigation Date','PL - Each Claim Limit','PL - Annual Aggregate Limit','PL - Retention / Deductible per Claim','PL - Defense Costs Inside or Outside Limits','PL - Professional Services Description','PL - Wrongful Act Definition','PL - Circumstance Reporting Right','PL - Reporting Requirement (Days)','PL - Consent to Settle / Hammer Clause','PL - Extended Reporting Period Options and Cost','PL - ERP Election Deadline','PL - Subcontractor / Independent Contractor Coverage','PL - Intellectual Property Exclusion Review','PL - Bodily Injury Exclusion Review','PL - Prior Works / Completed Services Coverage','PL - Cyber / Data Breach Exclusion Review','PL - PFAS Exclusion Review','PL - State-Specific Endorsements','PL - Premium'],
+  'Inland Marine':['IM - Policy Number','IM - Named Insured','IM - Policy Period','IM - Carrier','IM - Coverage Part Type','IM - Scheduled Items List','IM - Blanket Limit vs Scheduled Limit','IM - Item Description','IM - Limit per Item','IM - Valuation Method','IM - Deductible','IM - Covered Causes of Loss','IM - Transportation / Transit Coverage','IM - Installation Floater - Project Description','IM - Installation Floater - Contract Value','IM - Installation Floater - Completion Date','IM - Installation Floater - Materials in Transit Limit','IM - Installation Floater - Materials at Job Site Limit','IM - Bailee Coverage - Customer Goods Limit','IM - Motor Truck Cargo - Per Load Limit','IM - Fine Arts - Agreed Value Confirmed','IM - Exhibition / Off-Premises Coverage','IM - Newly Acquired Property Provision','IM - Unattended Vehicle Theft Condition','IM - Territory','IM - Coinsurance Requirement','IM - Premium'],
+  'Equipment Breakdown':['EB - Policy Number','EB - Named Insured','EB - Policy Period','EB - Carrier','EB - Equipment Covered','EB - Schedule of Equipment','EB - Object / Equipment Description','EB - Location of Equipment','EB - Limit of Liability per Accident','EB - Aggregate Limit','EB - Deductible per Accident','EB - Business Income / Extra Expense Sublimit','EB - Waiting Period (Business Income)','EB - Spoilage Coverage Sublimit','EB - Data Restoration Sublimit','EB - Expediting Expenses Sublimit','EB - Consequential Damage Coverage','EB - Off-Premises Power / Utility Coverage','EB - Newly Acquired Equipment Provision','EB - Ordinance or Law Sublimit','EB - Valuation (Replacement Cost vs ACV)','EB - Inspection Service Included','EB - Coordination with Property Policy','EB - Premium'],
+  'Liquor Liability':['LIQ - Policy Number','LIQ - Named Insured / DBA','LIQ - Policy Period','LIQ - Carrier','LIQ - Coverage Type (Host Liquor vs Liquor Legal Liability)','LIQ - Occurrence or Claims-Made Form','LIQ - Each Common Cause / Each Occurrence Limit','LIQ - General Aggregate Limit','LIQ - Deductible','LIQ - Business Operations Description','LIQ - Licensed Premises Address(es)','LIQ - Assault and Battery Coverage or Exclusion','LIQ - Assault and Battery Sublimit (if covered)','LIQ - Additional Insured Wording','LIQ - Waiver of Subrogation','LIQ - Dram Shop Liability Wording by State','LIQ - State Liquor Liability Statute Compliance','LIQ - Training Warranty (TIPS / TiPS)','LIQ - Exclusions (Intentional Acts / Minors / Illegal Sale)','LIQ - Coordination with GL Policy','LIQ - Premium'],
+  'Employment Benefits':['EBL - Policy Number','EBL - Named Insured','EBL - Policy Period','EBL - Carrier','EBL - Coverage Trigger (Claims-Made Confirmed)','EBL - Retroactive Date','EBL - Prior or Pending Litigation Date','EBL - Each Claim Limit','EBL - Annual Aggregate Limit','EBL - Retention / Deductible per Claim','EBL - Defense Inside or Outside Limits','EBL - Employee Benefits Programs Covered','EBL - Health / Dental / Vision Plans Listed','EBL - 401(k) / Retirement Plan Listed','EBL - COBRA Administration Coverage','EBL - HIPAA Privacy Errors Coverage','EBL - Wrongful Act Definition','EBL - Reporting Requirement','EBL - Extended Reporting Period Option','EBL - Coordination with Fiduciary Liability Policy','EBL - Third-Party Administrator Included','EBL - Premium'],
+  'Builders Risk':['BR - Policy Number','BR - Named Insured (Owner / Contractor / Lender)','BR - Policy Period','BR - Carrier','BR - Project Description','BR - Project Location','BR - Type of Construction','BR - Contract Value / Completed Value','BR - Limit of Insurance','BR - Blanket vs Reported Basis','BR - Deductible','BR - Covered Causes of Loss','BR - Flood Sublimit and Deductible','BR - Earthquake Sublimit and Deductible','BR - Wind / Named Storm Sublimit','BR - Testing Coverage','BR - Materials in Transit Limit','BR - Materials at Temporary Storage Limit','BR - Scaffolding / Temporary Structures Coverage','BR - Existing Structure Coverage','BR - Soft Costs / Additional Expenses Sublimit','BR - Delay in Completion / Loss of Rents Sublimit','BR - Ordinance or Law Sublimit','BR - Debris Removal Sublimit','BR - Theft of Materials','BR - Occupancy Clause','BR - Lender / Mortgagee Listed','BR - Additional Insureds','BR - Waiver of Subrogation','BR - Premium']
+};
+
+function openFieldManager(){ renderFMList(); document.getElementById('fieldManagerModal').classList.add('open'); switchFmTab('fields'); }
+function closeFieldManager(){ document.getElementById('fieldManagerModal').classList.remove('open'); }
+function switchFmTab(tab){
+  ['fields','newsection','io'].forEach(t=>{ document.getElementById(`fmTab-${t}`)?.classList.toggle('active',t===tab); document.getElementById(`fmPane-${t}`).style.display=t===tab?'block':'none'; });
+}
+function renderFMList(){
+  const container=document.getElementById('fmFieldsList'); if(!container) return;
+  let html='';
+  getAllSections().forEach(sec=>{
+    const bis=BUILTIN_FIELDS[sec]||[]; const cus=customFields.filter(f=>f.section===sec);
+    if(!bis.length&&!cus.length) return;
+    html+=`<div class="fm-sec-block">
+      <div class="fm-sec-head"><span class="fm-sec-name">§ ${esc(sec)}</span><span class="fm-sec-count">${bis.length+cus.length} fields · ${cus.length} custom</span></div>
+      <div class="fm-field-list">
+        ${bis.map(f=>`<div class="fm-field-row"><span class="fm-dot fm-dot-bi"></span><span class="fm-ft">${esc(f)}</span></div>`).join('')}
+        ${cus.map(f=>`<div class="fm-field-row"><span class="fm-dot fm-dot-cu"></span><span class="fm-ft cu">${esc(f.field)}</span><button class="fm-del" onclick="deleteCF('${esc(f.section)}','${esc(f.field)}')">✕</button></div>`).join('')}
+      </div>
+      <div class="fm-add-form">
+        <div class="fm-add-col"><div class="fm-add-lbl">Add field</div><input class="fm-add-input" id="fi_${esc(sec.replace(/\W/g,'_'))}" placeholder="e.g. UMB - Policy Number"/></div>
+        <button class="btn-fm-add" onclick="addCFToSection('${esc(sec)}')">＋ Add</button>
+      </div>
+    </div>`;
+  });
+  container.innerHTML=html;
+}
+function addCFToSection(sec){
+  const inp=document.getElementById('fi_'+sec.replace(/\W/g,'_')); if(!inp) return;
+  const f=inp.value.trim(); if(!f){inp.focus();return;}
+  if(customFields.some(cf=>cf.section===sec&&cf.field===f)){alert('Field already exists.');return;}
+  customFields.push({section:sec,field:f}); saveCustomFields(); inp.value=''; renderFMList();
+}
+function deleteCF(sec,field){ customFields=customFields.filter(f=>!(f.section===sec&&f.field===field)); saveCustomFields(); renderFMList(); }
+function createNewSection(){
+  const n=document.getElementById('newSecName').value.trim(); if(!n){document.getElementById('newSecName').focus();return;}
+  if(getAllSections().includes(n)){alert('Section already exists.');return;}
+  customFields.push({section:n,field:'[Add your first field]'}); saveCustomFields();
+  document.getElementById('newSecName').value=''; switchFmTab('fields'); renderFMList();
+}
+function importFields(){
+  const text=document.getElementById('importTextarea').value.trim(); if(!text) return;
+  let added=0;
+  text.split('\n').map(l=>l.trim()).filter(Boolean).forEach(line=>{
+    const [sec,field]=line.split('|').map(p=>p.trim()); if(!sec||!field) return;
+    if(customFields.some(f=>f.section===sec&&f.field===field)) return;
+    customFields.push({section:sec,field:field}); added++;
+  });
+  saveCustomFields(); renderFMList(); document.getElementById('importTextarea').value='';
+  alert(`Imported ${added} field(s).`);
+}
+function exportFields(){
+  document.getElementById('exportTextarea').value=customFields.length?customFields.map(f=>`${f.section} | ${f.field}`).join('\n'):'(No custom fields yet)';
+}
+function copyExport(){ const ta=document.getElementById('exportTextarea'); if(!ta.value||ta.value.startsWith('(')) exportFields(); ta.select(); document.execCommand('copy'); alert('Copied!'); }
+</script>
+</body>
+</html>
